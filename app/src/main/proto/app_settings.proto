@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+// Wire 的 Kotlin 生成器使用 proto package 作为 Kotlin 包名。
+package com.mt.pronto.data.settings.proto;
+
+// 应用设置主结构。敏感值（API Key / PIN / Token）不落 Protobuf，只保留 hasXxx 标记，
+// 密文由 MMKV + Android Keystore 承载（见 data.flags.Flags）。
+message AppSettings {
+  string themeColor = 1;
+  bool dividerVisible = 2;
+  string appIcon = 3;
+  string themeEngine = 4;
+  AiConfig ai = 5;
+  BackupPolicy backup = 6;
+  UpdatePolicy update = 7;
+  repeated string quickFeatures = 8;
+  repeated int64 groupOrder = 9;
+  Appearance appearance = 10;
+  Privacy privacy = 11;
+  Notification notification = 12;
+}
+
+message AiConfig {
+  bool enabled = 1;
+  string apiUrl = 2;
+  string model = 3;
+  // OPENAI_CHAT / GLM_CHAT / OPENAI_RESPONSES
+  string apiStyle = 4;
+  string persona = 5;
+  bool retryOnFail = 6;
+  // normal / strict 等保存模式
+  string saveMode = 7;
+  bool hasApiKey = 8;
+  bool agentMode = 9;
+  bool autoAnalyze = 10;
+}
+
+message BackupPolicy {
+  // off / daily / weekly
+  string frequency = 1;
+  bool chargingOnly = 2;
+}
+
+message UpdatePolicy {
+  bool remind = 1;
+  bool betaChannel = 2;
+}
+
+message Appearance {
+  bool darkMode = 1;
+  bool waterfallLayout = 2;
+  string bottomBarTabs = 3;
+  bool themeIcon = 4;
+  bool hideBackground = 5;
+}
+
+message Privacy {
+  bool appLockOn = 1;
+  int32 lockTimeout = 2;
+  bool biometricEnabled = 3;
+  bool privacyMemoryOn = 4;
+  bool notificationMemoryOn = 5;
+  bool notificationMemorySeparate = 6;
+  string notificationApps = 7;
+  string notificationKeywords = 8;
+}
+
+message Notification {
+  bool realtimeDefault = 1;
+  bool screenshotAnalyze = 2;
+}

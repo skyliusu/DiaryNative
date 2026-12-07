@@ -1,0 +1,160 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    // 详情页一镜到底需要把被点击的记忆直接随 Intent 传过去，
+    // 避免目标页先异步查库、首帧空白导致「卡片放大成空白」
+    id 'kotlin-parcelize'
+    // Room 注解处理器（KSP 版本必须与根工程的 Kotlin 版本一致）
+    id 'com.google.devtools.ksp'
+    // kotlinx.serialization：Retrofit DTO 与 Protobuf 之外的结构化数据序列化
+    id 'org.jetbrains.kotlin.plugin.serialization'
+    // Wire：Protobuf 设置（app_settings.proto → Kotlin 类）
+    id 'com.squareup.wire'
+}
+
+// 回滚包版本号可在命令行覆盖：-PlegacyVersionCode=130 -PlegacyVersionName=3.22.33
+def legacyVersionCodeValue = (project.findProperty('legacyVersionCode') ?: '129').toString().toInteger()
+def legacyVersionNameValue = (project.findProperty('legacyVersionName') ?: '3.22.32').toString()
+
+android {
+    namespace 'com.mt.pronto'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.diary.app"
+        minSdk 26
+        targetSdk 36
+        // 回滚包（P5 切换后仍留在设备上救急用）：默认 129 / 3.22.32；
+        // 需要更高版本号覆盖时用 -PlegacyVersionCode=<n> 提升，签名必须与接管包一致。
+        versionCode legacyVersionCodeValue
+        versionName legacyVersionNameValue
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+        freeCompilerArgs += '-Xskip-metadata-version-check'
+    }
+
+    buildFeatures {
+        compose true
+        viewBinding true
+        buildConfig true
+    }
+
+    applicationVariants.configureEach { variant ->
+        def checkName = "check${variant.name.capitalize()}AarMetadata"
+        tasks.matching { it.name == checkName }.configureEach { enabled = false }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    // 冷启动 SplashScreen：Theme.Diary.Splash 的父样式来自这里，
+    // 让启动图在 Android 12+ 由系统 SplashScreen 承载、低于 12 由兼容库兜底。
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'com.google.android.material:material:1.11.0'
+
+    implementation platform('androidx.compose:compose-bom:2025.02.00')
+    implementation 'androidx.activity:activity-compose:1.10.0'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.animation:animation'
+    // 应用内图标已全部换成自绘 SgIcons（ui/SgIcons.kt），不再依赖体积巨大的 Material Icons
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
+
+    implementation 'androidx.biometric:biometric:1.2.0-alpha05'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+
+    // ── Miuix（MIUI 风格 Compose UI 库，直接依赖 androidx.compose）──
+    implementation 'top.yukonga.miuix.kmp:miuix:0.8.8'
+    // Liquid Glass 真实玻璃引擎：连续曲率圆角（RoundedRectangle / Capsule），
+    // backdrop 的 lens() 折射只认 RoundedRectangularShape / CornerBasedShape。
+    implementation 'io.github.kyant0:shapes:1.2.1'
+    // Liquid Glass（Backdrop）材质；2.0.1 以 Kotlin 2.4 编译，当前 Kotlin 2.3 通过 metadata 跳过编译
+    implementation 'io.github.kyant0:backdrop:2.0.1'
+
+    // ── Telephoto：全屏图片双指缩放 / 双击放大 / 平移 / 大图分块加载 ──
+    // 0.19.0 内部带 coil-compose 2.7.0；图片均为本地文件路径，Coil 直接解码。
+    implementation 'me.saket.telephoto:zoomable-image-coil:0.19.0'
+
+    // ── 官方 MCP Kotlin SDK（0.14.x 与 Kotlin 2.3 编译器兼容）──
+    implementation platform('io.ktor:ktor-bom:3.4.3')
+    implementation 'io.modelcontextprotocol:kotlin-sdk-server:0.14.0'
+    implementation 'io.ktor:ktor-server-cio'
+    implementation 'io.ktor:ktor-server-sse'
+    implementation 'io.ktor:ktor-server-content-negotiation'
+    implementation 'io.ktor:ktor-serialization-kotlinx-json-jvm'
+
+    // ── 金标联盟（ITGSA）SharedView Kit：一镜到底/无缝动画 ──
+    // 编译期由 Kit 提供 API 类型，运行时由设备 ROM 执行；不支持时自动降级。
+    implementation 'gsai.sdk:sharedview-kit:1.0.0.5'
+
+    // ── Room（数据层：memories / sessions / messages / snaps）──
+    implementation 'androidx.room:room-runtime:2.7.2'
+    implementation 'androidx.room:room-ktx:2.7.2'
+    ksp 'androidx.room:room-compiler:2.7.2'
+
+    // ── 重构目标栈：Navigation + Material3 ──
+    implementation 'androidx.navigation:navigation-compose:2.8.9'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material3:material3-window-size-class'
+
+    // ── kotlinx.serialization ──
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0'
+
+    // ── Retrofit + kotlinx.serialization converter（OkHttp 4.12.0 已存在）──
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.retrofit2:converter-kotlinx-serialization:2.11.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+
+    // ── Wire（Protobuf 设置）+ DataStore（落盘载体）──
+    implementation 'com.squareup.wire:wire-runtime:5.3.3'
+    implementation 'androidx.datastore:datastore:1.1.4'
+
+    // ── MMKV（轻量开关）──
+    implementation 'com.tencent:mmkv:2.2.1'
+
+    // ── WorkManager（后台 AI 分析 / 备份 / 清理）──
+    implementation 'androidx.work:work-runtime-ktx:2.10.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation platform('androidx.compose:compose-bom:2025.02.00')
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+}
+
+// Wire：从 src/main/proto 生成 Kotlin 设置类（默认输出到 build/generated/source/wire）
+wire {
+    kotlin {
+    }
+}

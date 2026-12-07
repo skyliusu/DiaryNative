@@ -1,0 +1,12 @@
+[package]
+name = "pronto-motion"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "拾光（Pronto）P5 动效：iOS 弹簧参数 → CSS linear() 缓动与动效样式"
+
+[lib]
+name = "pronto_motion"
+
+[dependencies]

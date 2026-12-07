@@ -1,0 +1,67 @@
+// Top-level build file
+plugins {
+    id 'com.android.application' version '8.9.1' apply false
+    // Kotlin / Compose 编译器 / KSP 三者版本必须一致：
+    // KSP 目前最高 2.3.x，因此 Kotlin 与 Compose 编译器同步停在 2.3.0
+    id 'org.jetbrains.kotlin.android' version '2.3.0' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.3.0' apply false
+    id 'com.google.devtools.ksp' version '2.3.0' apply false
+    // kotlinx.serialization 编译器插件：版本必须与 Kotlin 完全一致（KSP 2.3.x 上限锁死 Kotlin）
+    id 'org.jetbrains.kotlin.plugin.serialization' version '2.3.0' apply false
+    // Wire：纯 Kotlin 的 Protobuf 代码生成器，无 native protoc 依赖
+    id 'com.squareup.wire' version '5.3.3' apply false
+}
+
+// ── 统一打包 ──────────────────────────────────────────────────────────
+// 打出拾光 release APK 并汇总到 dist/。签名由 scripts/package-all.sh 完成（v2/v3，debug keystore）。
+//
+// 曾经这里还会一起打 mcp-server 子项目的 fat jar（复合构建 + zipTree 手工 fatJar）。
+// MCP 服务端现在已经是 App 内的一个前台 Service（com.mt.pronto.mcp.McpServerService），
+// 单独打一个 JVM 服务包既没有消费者，也会和 App 里的实现各演进各的，已随之移除。
+tasks.register('packageAll') {
+    group = 'distribution'
+    description = '打出拾光 Rust 接管包 release APK 并汇总到 dist/'
+    dependsOn ':app-rs:assembleRelease'
+
+    doLast {
+        def apk = file('app-rs/build/outputs/apk/release/app-rs-release-unsigned.apk')
+        if (!apk.isFile()) throw new GradleException("未找到 release APK: $apk")
+
+        def out = file('dist')
+        out.mkdirs()
+        copy {
+            from apk
+            into out
+            rename { 'shiguang-release-unsigned.apk' }
+        }
+        new File(out, 'manifest.txt').text = """拾光 DiaryNative 打包产物
+生成时间: ${new Date().format('yyyy-MM-dd HH:mm:ss')}
+App:      shiguang-release-unsigned.apk (${apk.length()} bytes, 未签名, com.diary.app)
+签名 APK: 执行 .workbuddy/pack-dist.sh（或 scripts/package-all.sh）后生成 shiguang-release.apk (v2/v3)
+回滚包:   gradle packageLegacy 生成 app-release-unsigned.apk，同脚本签名后为 shiguang-legacy.apk
+MCP 服务: 内置于 App（设置 → AI 与 MCP → 本地 MCP 服务）
+"""
+        logger.lifecycle("packageAll -> ${out.absolutePath}")
+        logger.lifecycle("  APK : shiguang-release-unsigned.apk (${apk.length()} bytes)")
+    }
+}
+
+// P5 之后 Kotlin 版只作回滚载体：版本号默认 129/3.22.32，可用 -PlegacyVersionCode 抬高。
+tasks.register('packageLegacy') {
+    group = 'distribution'
+    description = '打出 Kotlin 回滚包 release APK 到 dist/'
+    dependsOn ':app:assembleRelease'
+
+    doLast {
+        def apk = file('app/build/outputs/apk/release/app-release-unsigned.apk')
+        if (!apk.isFile()) throw new GradleException("未找到 legacy APK: $apk")
+        def out = file('dist')
+        out.mkdirs()
+        copy {
+            from apk
+            into out
+            rename { 'shiguang-legacy-unsigned.apk' }
+        }
+        logger.lifecycle("packageLegacy -> ${out.absolutePath}/shiguang-legacy-unsigned.apk (${apk.length()} bytes)")
+    }
+}

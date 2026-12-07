@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拾光 · 纸墨晨光 UI 设计规范</title>
+<style>
+/* ============================================================
+   拾光 · 纸墨晨光  Design Tokens
+   ============================================================ */
+:root{
+  --bg:#FAF8F3;
+  --surface:#FFFFFF;
+  --surface-2:#F2EEE5;
+  --ink:#211C15;
+  --ink-2:#6F6455;
+  --ink-3:#A3988A;
+  --accent:#D97706;
+  --on-accent:#FFFFFF;
+  --accent-text:#B45309;
+  --accent-soft:#FBEEDC;
+  --brand-from:#B85E27;
+  --brand-to:#A3402C;
+  --danger:#DC2626;
+  --danger-soft:#FCE9E7;
+  --hairline:#E9E2D5;
+  --shadow:rgba(33,28,21,.06);
+  --page:#F2EEE7;
+  --page-ink:#211C15;
+  --page-ink-2:#6F6455;
+  --frame-border:#E3DCCE;
+  --radius-s:10px; --radius-m:12px; --radius-l:16px; --radius-xl:24px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+}
+html[data-theme="dark"]{
+  --bg:#16120E;
+  --surface:#211B15;
+  --surface-2:#2C251C;
+  --ink:#F4EEE3;
+  --ink-2:#A79B88;
+  --ink-3:#756A59;
+  --accent:#F0B357;
+  --on-accent:#211C15;
+  --accent-text:#F0B357;
+  --accent-soft:#3B2E1A;
+  --brand-from:#B85E27;
+  --brand-to:#A3402C;
+  --danger:#F0665F;
+  --danger-soft:#3D2528;
+  --hairline:#352D24;
+  --shadow:rgba(0,0,0,.35);
+  --page:#0D0A07;
+  --page-ink:#F4EEE3;
+  --page-ink-2:#A79B88;
+  --frame-border:#2B241B;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased;}
+body{
+  font-family:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:var(--page);
+  color:var(--page-ink);
+  padding:48px 32px 80px;
+  transition:background .25s ease,color .25s ease;
+}
+.wrap{max-width:1520px;margin:0 auto;}
+
+/* ---------- 页头 ---------- */
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;flex-wrap:wrap;margin-bottom:40px;}
+.brandline{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.mark{width:36px;height:36px;border-radius:50%;background:linear-gradient(90deg,var(--brand-from),var(--brand-to));display:grid;place-items:center;color:#fff;flex:none;}
+h1{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.2;}
+.sub{color:var(--page-ink-2);font-size:14px;line-height:1.7;margin-top:10px;max-width:640px;}
+.switcher{display:inline-flex;background:var(--surface);border:1px solid var(--frame-border);border-radius:999px;padding:4px;gap:2px;box-shadow:0 2px 8px var(--shadow);}
+.switcher button{
+  font:inherit;font-size:13px;font-weight:500;color:var(--page-ink-2);background:none;border:0;border-radius:999px;
+  padding:8px 18px;cursor:pointer;transition:.18s;
+}
+.switcher button.on{background:var(--accent);color:var(--on-accent);}
+
+/* ---------- 分区标题 ---------- */
+.sec{margin:56px 0 24px;display:flex;align-items:baseline;gap:14px;}
+.sec h2{font-size:19px;font-weight:600;letter-spacing:-.01em;}
+.sec span{font-size:12px;color:var(--page-ink-2);letter-spacing:.06em;text-transform:uppercase;}
+.sec::after{content:"";flex:1;height:1px;background:var(--frame-border);transform:translateY(-4px);}
+
+/* ---------- 手机框 ---------- */
+.screens{display:flex;flex-wrap:wrap;gap:32px;}
+.screen{width:340px;}
+.caption{margin-top:14px;display:flex;align-items:baseline;gap:8px;}
+.caption b{font-size:13px;font-weight:600;}
+.caption i{font-style:normal;font-size:12px;color:var(--page-ink-2);}
+.phone{
+  width:340px;height:716px;border-radius:34px;overflow:hidden;position:relative;
+  background:var(--bg);border:1px solid var(--frame-border);
+  box-shadow:0 24px 60px -12px var(--shadow),0 2px 6px var(--shadow);
+  display:flex;flex-direction:column;transition:background .25s;
+}
+/* 状态栏 */
+.statusbar{
+  height:26px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;font-size:10px;font-weight:600;color:#fff;flex:none;
+}
+.statusbar .icons{display:flex;gap:4px;align-items:center;opacity:.95;}
+/* 顶栏 */
+.topbar{
+  background:linear-gradient(90deg,var(--brand-from),var(--brand-to));
+  color:#fff;padding:10px 20px 12px;display:flex;align-items:center;gap:12px;flex:none;
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--brand-from),var(--brand-to));display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);}
+.topbar .txt{flex:1;min-width:0;}
+.topbar .t{font-size:19px;font-weight:700;letter-spacing:-.01em;}
+.topbar .s{font-size:11px;color:rgba(255,255,255,.85);margin-top:2px;font-weight:500;}
+.iconbtn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;flex:none;color:#fff;}
+.iconbtn.ghost{background:transparent;}
+
+.body{flex:1;overflow:hidden;position:relative;display:flex;flex-direction:column;}
+
+/* ---------- 欢迎页 ---------- */
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 24px;}
+.glow{width:168px;height:168px;border-radius:50%;background:radial-gradient(circle,var(--accent-soft) 0%,transparent 70%);display:grid;place-items:center;}
+.hero h3{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:18px;}
+.hero p{font-size:13px;color:var(--ink-2);margin-top:6px;}
+.chips{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:26px;}
+.chip{padding:9px 18px;border-radius:999px;background:var(--surface);border:1px solid var(--hairline);font-size:13px;color:var(--ink);}
+
+/* ---------- 会话 ---------- */
+.msgs{flex:1;padding:14px 18px;display:flex;flex-direction:column;gap:8px;overflow:hidden;}
+.bubble{max-width:78%;font-size:13px;line-height:1.55;padding:9px 13px;}
+.bubble.user{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-radius:16px 16px 6px 16px;}
+.bubble.ai{align-self:flex-start;background:var(--surface);color:var(--ink);border:1px solid var(--hairline);border-radius:16px 16px 16px 6px;}
+.bubble.ai .who{font-size:10px;font-weight:700;color:var(--accent-text);margin-bottom:3px;}
+.dots{align-self:flex-start;display:flex;gap:5px;background:var(--surface);border:1px solid var(--hairline);border-radius:16px 16px 16px 6px;padding:11px 13px;}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.35;}
+.dots i:nth-child(2){opacity:.65}.dots i:nth-child(3){opacity:1}
+
+/* ---------- 底部停靠区 ---------- */
+.dock{background:var(--surface);border-top:1px solid var(--hairline);flex:none;}
+.inputrow{display:flex;align-items:center;gap:8px;padding:10px 12px;}
+.field{
+  flex:1;min-height:44px;border-radius:22px;background:var(--surface-2);border:1px solid transparent;
+  display:flex;align-items:center;padding:0 16px;font-size:13px;color:var(--ink-3);
+}
+.field.focus{border-color:var(--accent);background:var(--surface-2);}
+.send{width:44px;height:44px;border-radius:50%;background:var(--accent);display:grid;place-items:center;flex:none;color:var(--on-accent);}
+.nav{border-top:1px solid var(--hairline);display:flex;justify-content:space-around;padding:8px 10px 16px;}
+.navitem{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 14px;border-radius:999px;color:var(--ink-2);font-size:11px;font-weight:500;}
+.navitem.active{background:var(--accent-soft);color:var(--accent-text);}
+
+/* ---------- 列表 ---------- */
+.list{flex:1;overflow:hidden;padding:10px 20px 16px;display:flex;flex-direction:column;gap:10px;}
+.seclabel{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:500;color:var(--ink-2);padding:8px 4px 2px;}
+.seclabel::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent);}
+.cardrow{
+  background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:13px 14px;
+  display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px var(--shadow);
+}
+.cardrow .col{flex:1;min-width:0;}
+.cardrow .ttl{font-size:14px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cardrow .meta{font-size:11px;color:var(--ink-3);margin-top:3px;}
+.del{width:34px;height:34px;border-radius:50%;background:var(--danger-soft);display:grid;place-items:center;flex:none;color:var(--danger);}
+
+/* ---------- 设置 ---------- */
+.setlist{flex:1;overflow:hidden;padding:6px 20px 16px;display:flex;flex-direction:column;gap:10px;}
+.setrow{
+  background:var(--surface);border:1px solid var(--hairline);border-radius:16px;padding:12px 14px;
+  display:flex;align-items:center;gap:12px;box-shadow:0 1px 2px var(--shadow);
+}
+.setrow .col{flex:1;}
+.setrow .ttl{font-size:14px;font-weight:500;color:var(--ink);}
+.setrow .sub{font-size:11px;color:var(--ink-2);margin-top:3px;line-height:1.5;}
+.switch{width:46px;height:27px;border-radius:999px;background:var(--surface-2);border:1px solid var(--hairline);position:relative;flex:none;}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s;}
+.switch.on{background:var(--accent);border-color:var(--accent);}
+.switch.on::after{left:21px;}
+.value{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--accent-text);flex:none;}
+.gap{height:14px;}
+
+/* ---------- 弹窗 ---------- */
+.scrim{position:absolute;inset:0;background:rgba(22,18,14,.45);display:grid;place-items:center;padding:0 28px;}
+.dialog{
+  width:100%;background:var(--surface);border:1px solid var(--hairline);border-radius:24px;padding:22px;
+  box-shadow:0 18px 40px -8px rgba(22,18,14,.35);text-align:center;
+}
+.dialog .ic{width:50px;height:50px;border-radius:16px;background:var(--danger-soft);display:grid;place-items:center;margin:0 auto 14px;color:var(--danger);}
+.dialog h4{font-size:17px;font-weight:600;}
+.dialog p{font-size:12.5px;color:var(--ink-2);line-height:1.6;margin-top:6px;}
+.btn{height:44px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:600;margin-top:10px;}
+.btn.danger{background:var(--danger);color:#fff;}
+.btn.ghost{background:transparent;border:1px solid var(--hairline);color:var(--ink);}
+.btn.primary{background:var(--accent);color:var(--on-accent);}
+
+/* ---------- 组件画廊 ---------- */
+.gallery{
+  background:var(--surface);border:1px solid var(--frame-border);border-radius:24px;padding:32px;
+  box-shadow:0 8px 30px -12px var(--shadow);
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:36px 48px;
+}
+.gitem h5{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--page-ink-2);margin-bottom:16px;}
+.stack{display:flex;flex-direction:column;gap:10px;}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.swatch{display:flex;flex-direction:column;gap:6px;font-size:10px;color:var(--page-ink-2);}
+.swatch i{display:block;width:64px;height:44px;border-radius:12px;border:1px solid var(--hairline);}
+.type-hero{font-size:28px;font-weight:700;letter-spacing:-.02em;}
+.type-xl{font-size:22px;font-weight:700;letter-spacing:-.01em;}
+.type-l{font-size:18px;font-weight:600;}
+.type-m{font-size:16px;font-weight:600;}
+.type-b{font-size:15px;font-weight:500;}
+.type-body{font-size:14px;color:var(--ink);}
+.type-s{font-size:13px;color:var(--ink-2);}
+.type-cap{font-size:12px;font-weight:500;color:var(--ink-3);}
+.note{font-size:12px;line-height:1.7;color:var(--page-ink-2);margin-top:14px;}
+footer{margin-top:56px;padding-top:24px;border-top:1px solid var(--frame-border);font-size:12px;color:var(--page-ink-2);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ================= 页头 ================= -->
+  <header class="masthead">
+    <div>
+      <div class="brandline">
+        <div class="mark">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.3L19 9.2l-5.1 1.9L12 16.4l-1.9-5.3L5 9.2l5.1-1.9L12 2zm6.5 11l.95 2.65L22 16.6l-2.55.95L18.5 20.2l-.95-2.65L15 16.6l2.55-.95L18.5 13zM5.5 13l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2L2.5 16l2.2-.8.8-2.2z"/></svg>
+        </div>
+        <span style="font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--page-ink-2);">ShiGuang · Design System v1.0</span>
+      </div>
+      <h1>拾光 · 纸墨晨光</h1>
+      <p class="sub">为 AI 陪伴记录产品设计的界面系统。以暖纸为底、墨色为文、单一琥珀为强调，用克制留白与清晰层次承载对话、回顾与设置三类核心任务。以下为浅色 / 深色双主题的高保真界面稿。</p>
+    </div>
+    <div class="switcher" role="group" aria-label="主题切换">
+      <button class="on" data-theme-btn="light">浅色</button>
+      <button data-theme-btn="dark">深色</button>
+    </div>
+  </header>
+
+  <!-- ================= 核心页面 ================= -->
+  <div class="sec"><h2>核心页面</h2><span>Core Screens</span></div>
+  <div class="screens">
+
+    <!-- 1. 对话 · 欢迎 -->
+    <div class="screen">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="icons">
+          <svg width="13" height="10" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13" y="0" width="3" height="12" rx="1" opacity=".45"/></svg>
+          <svg width="14" height="10" viewBox="0 0 16 12" fill="currentColor"><path d="M8 10.5l2-2.2a3 3 0 00-4 0l2 2.2zM8 5.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3A7.4 7.4 0 008 3.6a7.4 7.4 0 00-4.9 2.1l1.2 1.3A5.4 5.4 0 018 5.6z"/><path d="M8 1.2c2.3 0 4.5.9 6.1 2.5l1.1-1.2A10 10 0 008 0 10 10 0 00.8 2.5l1.1 1.2A8.6 8.6 0 018 1.2z" opacity=".55"/></svg>
+          <svg width="20" height="10" viewBox="0 0 24 12" fill="none"><rect x=".5" y=".5" width="20" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/><path d="M22 4.2v3.6a2 2 0 000-3.6z" fill="currentColor" opacity=".5"/></svg>
+        </span></div>
+        <div class="topbar">
+          <div class="avatar"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l1.9 5.3L19 9.2l-5.1 1.9L12 16.4l-1.9-5.3L5 9.2l5.1-1.9L12 2zm6.5 11l.95 2.65L22 16.6l-2.55.95L18.5 20.2l-.95-2.65L15 16.6l2.55-.95L18.5 13z"/></svg></div>
+          <div class="txt"><div class="t">拾光 智能体</div><div class="s">模型 · mimo-v2.6-flash</div></div>
+        </div>
+        <div class="body">
+          <div class="hero">
+            <div class="glow">
+              <div class="avatar" style="width:72px;height:72px"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l1.9 5.3L19 9.2l-5.1 1.9L12 16.4l-1.9-5.3L5 9.2l5.1-1.9L12 2zm6.5 11l.95 2.65L22 16.6l-2.55.95L18.5 20.2l-.95-2.65L15 16.6l2.55-.95L18.5 13z"/></svg></div>
+            </div>
+            <h3>嗨，我是拾光</h3>
+            <p>聊聊你的想法，记录与回顾生活</p>
+            <div class="chips">
+              <div class="chip">今天过得怎么样？</div>
+              <div class="chip">帮我整理一下今天的事</div>
+              <div class="chip">给我一点灵感</div>
+            </div>
+          </div>
+          <div class="dock">
+            <div class="inputrow">
+              <div class="field">和拾光 聊聊…</div>
+              <div class="send"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5c.9-.4.9-1.6 0-2L3.4 3.4c-.7-.3-1.5.3-1.4 1.1l.9 5.4c.1.5.5.9 1 1l9.1 1.1-9.1 1.1c-.5.1-.9.4-1 1l-.9 5.4c-.2.8.6 1.4 1.4 1z"/></svg></div>
+            </div>
+            <div class="nav">
+              <div class="navitem active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M20 15a3 3 0 01-3 3H8l-4 3V6a3 3 0 013-3h10a3 3 0 013 3v9z"/></svg>对话</div>
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 12a9 9 0 109-9 9 9 0 00-9 9z"/><path d="M12 7v5l3.5 2"/></svg>时光</div>
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>设置</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><b>对话 · 欢迎</b><i>品牌光晕 + 引导胶囊</i></div>
+    </div>
+
+    <!-- 2. 对话 · 会话中 -->
+    <div class="screen">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="icons">
+          <svg width="13" height="10" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13" y="0" width="3" height="12" rx="1" opacity=".45"/></svg>
+          <svg width="20" height="10" viewBox="0 0 24 12" fill="none"><rect x=".5" y=".5" width="20" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/></svg>
+        </span></div>
+        <div class="topbar">
+          <div class="avatar"><svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l1.9 5.3L19 9.2l-5.1 1.9L12 16.4l-1.9-5.3L5 9.2l5.1-1.9L12 2z"/></svg></div>
+          <div class="txt"><div class="t">拾光 智能体</div><div class="s">模型 · mimo-v2.6-flash</div></div>
+          <div class="iconbtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 011 1v17l-7-4-7 4V4a1 1 0 011-1z"/></svg></div>
+        </div>
+        <div class="body">
+          <div class="msgs">
+            <div class="bubble user">今天有点忙，但把该做的事都做完了，挺踏实的。</div>
+            <div class="bubble ai"><div class="who">拾光</div>听起来是充实的一天。要不要把它记成一条「今日完成」，方便以后回顾？</div>
+            <div class="bubble user">好，帮我记一下。</div>
+            <div class="dots"><i></i><i></i><i></i></div>
+          </div>
+          <div class="dock">
+            <div class="inputrow">
+              <div class="field focus">正在输入…</div>
+              <div class="send"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.4-7.5c.9-.4.9-1.6 0-2L3.4 3.4c-.7-.3-1.5.3-1.4 1.1l.9 5.4c.1.5.5.9 1 1l9.1 1.1-9.1 1.1c-.5.1-.9.4-1 1l-.9 5.4c-.2.8.6 1.4 1.4 1z"/></svg></div>
+            </div>
+            <div class="nav">
+              <div class="navitem active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M20 15a3 3 0 01-3 3H8l-4 3V6a3 3 0 013-3h10a3 3 0 013 3v9z"/></svg>对话</div>
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" stroke-linecap="round"/></svg>时光</div>
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>设置</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><b>对话 · 会话中</b><i>带头角气泡 + 思考态</i></div>
+    </div>
+
+    <!-- 3. 时光 -->
+    <div class="screen">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="icons">
+          <svg width="13" height="10" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13" y="0" width="3" height="12" rx="1" opacity=".45"/></svg>
+          <svg width="20" height="10" viewBox="0 0 24 12" fill="none"><rect x=".5" y=".5" width="20" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/></svg>
+        </span></div>
+        <div class="topbar">
+          <div class="txt"><div class="t" style="font-size:21px">时光</div></div>
+        </div>
+        <div class="body">
+          <div class="list">
+            <div class="seclabel">对话记录</div>
+            <div class="cardrow">
+              <div class="col"><div class="ttl">今天有点忙，但很踏实</div><div class="meta">2026-10-24 20:26 · 12 条</div></div>
+              <div class="del"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0l1 12a1 1 0 001 1h6a1 1 0 001-1l1-12"/></svg></div>
+            </div>
+            <div class="cardrow">
+              <div class="col"><div class="ttl">关于「慢下来」的想法</div><div class="meta">2026-10-23 22:04 · 8 条</div></div>
+              <div class="del"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0l1 12a1 1 0 001 1h6a1 1 0 001-1l1-12"/></svg></div>
+            </div>
+            <div class="seclabel">记忆</div>
+            <div class="cardrow">
+              <div class="col"><div class="ttl">工作时间偏好</div><div class="meta">2026-10-24 09:12</div></div>
+              <div class="del"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0l1 12a1 1 0 001 1h6a1 1 0 001-1l1-12"/></svg></div>
+            </div>
+            <div class="cardrow">
+              <div class="col"><div class="ttl">写作习惯与灵感来源</div><div class="meta">2026-10-21 18:40</div></div>
+              <div class="del"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0l1 12a1 1 0 001 1h6a1 1 0 001-1l1-12"/></svg></div>
+            </div>
+          </div>
+          <div class="dock">
+            <div class="nav" style="border-top:0;padding-top:12px">
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M20 15a3 3 0 01-3 3H8l-4 3V6a3 3 0 013-3h10a3 3 0 013 3v9z"/></svg>对话</div>
+              <div class="navitem active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" stroke-linecap="round"/></svg>时光</div>
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>设置</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><b>时光</b><i>会话与记忆的统一列表</i></div>
+    </div>
+
+    <!-- 4. 设置 -->
+    <div class="screen">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="icons">
+          <svg width="13" height="10" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13" y="0" width="3" height="12" rx="1" opacity=".45"/></svg>
+          <svg width="20" height="10" viewBox="0 0 24 12" fill="none"><rect x=".5" y=".5" width="20" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/></svg>
+        </span></div>
+        <div class="topbar"><div class="txt"><div class="t" style="font-size:21px">设置</div></div></div>
+        <div class="body">
+          <div class="setlist">
+            <div class="seclabel">通用设置</div>
+            <div class="setrow"><div class="col"><div class="ttl">深色模式</div><div class="sub">开启后强制深色主题；关闭则跟随系统</div></div><div class="switch on"></div></div>
+            <div class="setrow"><div class="col"><div class="ttl">自动保存对话</div><div class="sub">退出智能体时自动保存为会话历史</div></div><div class="switch on"></div></div>
+            <div class="gap"></div>
+            <div class="seclabel">数据安全</div>
+            <div class="setrow"><div class="col"><div class="ttl">应用锁（PIN）</div><div class="sub">已开启，打开 App 需输入 PIN</div></div><div class="switch on"></div></div>
+            <div class="gap"></div>
+            <div class="seclabel">AI 助手</div>
+            <div class="setrow"><div class="col"><div class="ttl">AI 助手配置</div></div><div class="value">已配置<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div></div>
+            <div class="gap"></div>
+            <div class="seclabel">关于</div>
+            <div class="setrow"><div class="col"><div class="ttl">拾光</div><div class="sub">由 AI 智能体接管记录、思考与回顾的随身助手</div></div></div>
+          </div>
+          <div class="dock">
+            <div class="nav" style="border-top:0;padding-top:12px">
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M20 15a3 3 0 01-3 3H8l-4 3V6a3 3 0 013-3h10a3 3 0 013 3v9z"/></svg>对话</div>
+              <div class="navitem"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2" stroke-linecap="round"/></svg>时光</div>
+              <div class="navitem active"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>设置</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><b>设置</b><i>分组设置行 + 统一开关</i></div>
+    </div>
+
+    <!-- 5. 危险确认 -->
+    <div class="screen">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span class="icons">
+          <svg width="13" height="10" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.5" y="5.5" width="3" height="6.5" rx="1"/><rect x="9" y="3" width="3" height="9" rx="1"/><rect x="13" y="0" width="3" height="12" rx="1" opacity=".45"/></svg>
+          <svg width="20" height="10" viewBox="0 0 24 12" fill="none"><rect x=".5" y=".5" width="20" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/></svg>
+        </span></div>
+        <div class="topbar"><div class="txt"><div class="t" style="font-size:21px">时光</div></div></div>
+        <div class="body">
+          <div class="list" style="filter:saturate(.9)">
+            <div class="seclabel">对话记录</div>
+            <div class="cardrow"><div class="col"><div class="ttl">今天有点忙，但很踏实</div><div class="meta">2026-10-24 20:26 · 12 条</div></div></div>
+            <div class="cardrow"><div class="col"><div class="ttl">关于「慢下来」的想法</div><div class="meta">2026-10-23 22:04 · 8 条</div></div></div>
+          </div>
+          <div class="scrim">
+            <div class="dialog">
+              <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2m-8 0l1 12a1 1 0 001 1h6a1 1 0 001-1l1-12"/></svg></div>
+              <h4>删除记录</h4>
+              <p>删除后无法恢复，确定要删除吗？</p>
+              <div class="btn danger">删除</div>
+              <div class="btn ghost">取消</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="caption"><b>危险操作确认</b><i>统一弹窗外壳 · 22dp 边距</i></div>
+    </div>
+
+  </div>
+
+  <!-- ================= 组件库 ================= -->
+  <div class="sec"><h2>组件与令牌</h2><span>Components &amp; Tokens</span></div>
+  <div class="gallery">
+
+    <div class="gitem">
+      <h5>色彩 · Color</h5>
+      <div class="row" style="gap:14px">
+        <div class="swatch"><i style="background:var(--bg)"></i>纸底</div>
+        <div class="swatch"><i style="background:var(--surface)"></i>表面</div>
+        <div class="swatch"><i style="background:var(--surface-2)"></i>弱表面</div>
+        <div class="swatch"><i style="background:var(--accent)"></i>强调</div>
+        <div class="swatch"><i style="background:var(--accent-soft)"></i>强调浅底</div>
+        <div class="swatch"><i style="background:var(--ink)"></i>墨</div>
+        <div class="swatch"><i style="background:var(--danger)"></i>危险</div>
+      </div>
+      <p class="note">单一强调色策略：琥珀仅用于主操作、选中态与品牌位，其余靠墨色层级表达。文字对比度 ≥ 4.5:1（正文）、3:1（大字）。</p>
+    </div>
+
+    <div class="gitem">
+      <h5>品牌渐变 · Brand</h5>
+      <div style="height:52px;border-radius:16px;background:linear-gradient(90deg,var(--brand-from),var(--brand-to));display:flex;align-items:center;padding:0 18px;color:#fff;font-weight:700;font-size:17px">拾光 智能体</div>
+      <p class="note">仅用于顶栏与头像两处，作为识别签名；不做全屏渐变，避免与内容争夺注意力。</p>
+    </div>
+
+    <div class="gitem">
+      <h5>字体层级 · Type Scale</h5>
+      <div class="stack">
+        <div class="type-hero">嗨，我是拾光</div>
+        <div class="type-xl">页面标题 22/28</div>
+        <div class="type-l">卡片标题 18/26</div>
+        <div class="type-m">次级标题 16/22</div>
+        <div class="type-b">列表主文案 15/22</div>
+        <div class="type-body">正文内容 14/22，行高放宽保证长文阅读</div>
+        <div class="type-s">次要正文 13/20</div>
+        <div class="type-cap">标签与时间戳 12/16</div>
+      </div>
+    </div>
+
+    <div class="gitem">
+      <h5>按钮 · Buttons</h5>
+      <div class="stack">
+        <div class="btn primary" style="margin-top:0">主操作</div>
+        <div class="btn ghost" style="margin-top:0">次操作</div>
+        <div class="btn danger" style="margin-top:0">危险操作</div>
+        <div class="btn primary" style="margin-top:0;opacity:.4">禁用态 40%</div>
+      </div>
+      <p class="note">高 48dp、全圆角、按压缩放 0.96；禁用仅降透明度，不改变颜色语义。</p>
+    </div>
+
+    <div class="gitem">
+      <h5>输入与开关 · Inputs</h5>
+      <div class="stack">
+        <div class="field" style="min-height:44px">占位提示文案</div>
+        <div class="field focus" style="min-height:44px">聚焦态 · 强调色描边</div>
+        <div class="row" style="gap:16px;margin-top:4px">
+          <div class="switch on"></div><span style="font-size:12px;color:var(--ink-2)">开启</span>
+          <div class="switch"></div><span style="font-size:12px;color:var(--ink-2)">关闭</span>
+        </div>
+      </div>
+      <p class="note">输入框弱表面填充 + 发丝线，聚焦仅变描边色；开关实色轨道 + 白色滑块，180ms 过渡。</p>
+    </div>
+
+    <div class="gitem">
+      <h5>气泡与胶囊 · Chat</h5>
+      <div class="stack">
+        <div class="bubble ai"><div class="who">拾光</div>助手气泡：表面色 + 发丝线，左下角收窄 6dp</div>
+        <div class="bubble user">用户气泡：实色强调，右下角收窄 6dp</div>
+        <div class="row" style="margin-top:2px"><div class="chip" style="padding:7px 14px;font-size:12px">今天过得怎么样？</div></div>
+      </div>
+    </div>
+
+    <div class="gitem">
+      <h5>间距与圆角 · Spacing / Radius</h5>
+      <div style="display:flex;align-items:flex-end;gap:8px;margin-bottom:14px">
+        <div style="width:4px;height:20px;background:var(--accent);border-radius:2px"></div>
+        <div style="width:8px;height:26px;background:var(--accent);border-radius:2px"></div>
+        <div style="width:12px;height:32px;background:var(--accent);border-radius:2px"></div>
+        <div style="width:16px;height:38px;background:var(--accent);border-radius:2px"></div>
+        <div style="width:20px;height:44px;background:var(--accent);border-radius:2px"></div>
+        <div style="width:24px;height:50px;background:var(--accent);border-radius:2px"></div>
+        <div style="width:32px;height:56px;background:var(--accent);border-radius:2px"></div>
+      </div>
+      <div class="row" style="gap:8px">
+        <div style="width:44px;height:34px;border:1px solid var(--accent);border-radius:10px"></div>
+        <div style="width:44px;height:34px;border:1px solid var(--accent);border-radius:12px"></div>
+        <div style="width:44px;height:34px;border:1px solid var(--accent);border-radius:16px"></div>
+        <div style="width:44px;height:34px;border:1px solid var(--accent);border-radius:24px"></div>
+        <div style="width:44px;height:34px;border:1px solid var(--accent);border-radius:999px"></div>
+      </div>
+      <p class="note">4dp 基准栅格：4 / 8 / 12 / 16 / 20 / 24 / 32。圆角：控件 10–12、卡片 16、弹窗 24、按钮全圆角。</p>
+    </div>
+
+    <div class="gitem">
+      <h5>层次 · Elevation</h5>
+      <div class="row" style="gap:12px">
+        <div style="flex:1;height:64px;background:var(--surface);border:1px solid var(--hairline);border-radius:16px;box-shadow:0 1px 2px var(--shadow)"></div>
+        <div style="flex:1;height:64px;background:var(--surface);border:1px solid var(--hairline);border-radius:16px;box-shadow:0 12px 28px -8px var(--shadow)"></div>
+      </div>
+      <p class="note">浅色主题：卡片 2dp / 弹窗 12dp 暖色投影；深色主题不用投影，仅靠发丝线区分层级。</p>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>拾光 · 纸墨晨光 UI 设计规范 v1.0 · 高保真界面稿</span>
+    <span>对比度遵循 WCAG AA · 触控目标 ≥ 44dp · 支持 200% 字体缩放</span>
+  </footer>
+</div>
+
+<script>
+  const btns = document.querySelectorAll('[data-theme-btn]');
+  btns.forEach(b => b.addEventListener('click', () => {
+    document.documentElement.setAttribute('data-theme', b.dataset.themeBtn);
+    btns.forEach(x => x.classList.toggle('on', x === b));
+  }));
+</script>
+</body>
+</html>

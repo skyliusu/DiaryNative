@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  拾光「截屏识记」无障碍服务配置：
+  - canRetrieveWindowContent：读取当前窗口节点树（核心能力）
+  - canTakeScreenshot：API 30+ 静默截图（无需每次弹窗授权）
+  - flagReportViewIds：节点携带 resource-id，便于还原界面结构
+  - flagRetrieveInteractiveWindows：可获取多窗口 / 多显示器根节点
+  - flagIncludeNotImportantViews：包含装饰性节点，文本更完整
+  - notificationTimeout：事件节流，降低遍历频率
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagReportViewIds|flagRetrieveInteractiveWindows|flagIncludeNotImportantViews"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
+    android:description="@string/snap_service_desc"
+    android:notificationTimeout="200"
+    android:settingsActivity="com.mt.pronto.MainActivity" />

@@ -1,0 +1,55 @@
+# Gradle / build
+.gradle/
+build/
+app/build/
+.kotlin/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local machine
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Logs / temp
+*.log
+build_log.txt
+download-wrapper.bat
+
+# Temp / build artifacts
+.tmp/
+dist/
+
+# Workbuddy artifacts (keep memory/ tracked)
+.workbuddy/icon_preview/
+.workbuddy/nm_frames/
+.workbuddy/rollback-*/
+.workbuddy/sdk/
+.workbuddy/shots/
+.workbuddy/tmp/
+
+# Generated mockups
+docs/mockups/
+
+# Rust 原生库构建产物（.workbuddy/build-android.sh 生成，见 docs/rust/PLAN.md）
+# 不提交：每个 ABI 1.5MB / UI 5.6MB；缺了也能构建，NativeBridge 会静默降级为「无 Rust 核心」
+app/src/main/jniLibs/
+app-rs/src/main/jniLibs/
+
+# Local reverse-engineering / parity screenshots (large, machine-local)
+.apkprobe/lib/
+.geom/
+.sbar/
+.workbuddy/backup/
+.workbuddy/bin/
+.workbuddy/parity/
+
+# Node
+node_modules/
+
+# 反编译探针与旧代码备份（体积大，不入库）
+.apkprobe/
+.refactor_backup/

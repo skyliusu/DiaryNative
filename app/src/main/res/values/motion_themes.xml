@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      动效架构相关的主题拆分（对齐大狗记 3.0.3）。
+
+      目标 App 把窗口动画从「每个 Activity 自己写」收敛成三档主题：
+      - Theme.Diary               ：普通页面，windowAnimationStyle 走淡入淡出
+      - Theme.Diary.TransitionHost：一镜到底宿主页，显式 windowAnimationStyle=@null
+      - Theme.Diary.Translucent   ：图片预览 / 透明采集页，窗口透明叠在下面
+    -->
+
+    <!--
+      窗口动画：open/close 全部 fade（目标 App 的 ActivityAnimations 同款）。
+
+      父样式必须是 android:Animation：它是框架专门给 windowAnimationStyle 用的
+      基类，自带 windowEnterAnimation / windowExitAnimation 等默认项；换成别的父
+      样式会缺项，某些 ROM 上表现为「转场不动」。
+    -->
+    <style name="Animation.Diary" parent="android:Animation">
+        <item name="android:activityOpenEnterAnimation">@anim/fade_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/fade_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/fade_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/fade_out</item>
+        <item name="android:taskOpenEnterAnimation">@anim/fade_in</item>
+        <item name="android:taskOpenExitAnimation">@anim/fade_out</item>
+        <item name="android:taskCloseEnterAnimation">@anim/fade_in</item>
+        <item name="android:taskCloseExitAnimation">@anim/fade_out</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/fade_in</item>
+        <item name="android:taskToFrontExitAnimation">@anim/fade_out</item>
+        <item name="android:taskToBackEnterAnimation">@anim/fade_in</item>
+        <item name="android:taskToBackExitAnimation">@anim/fade_out</item>
+    </style>
+
+    <!--
+      一镜到底 / 无缝动画宿主页专用主题：显式把窗口动画置空。
+
+      不关掉会有一个经典冲突：SharedView Kit 接管了「卡片→详情页」的展开动画，
+      系统窗口动画同时在播 fade，两套 alpha/位移叠加 → 目标页出现一次多余的
+      黑帧或整体闪一下。目标 App 的 Theme.Pronto.TransitionHost 就是干这件事的。
+    -->
+    <style name="Theme.Diary.TransitionHost">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <!--
+      透明窗口主题：图片预览这类「盖在当前页上、背后仍可见」的页面用。
+
+      windowIsTranslucent + windowBackground 透明，页面自己不画底色时就能透出
+      下层 Activity；backgroundDimEnabled 让系统补一层压暗，省掉自绘遮罩。
+    -->
+    <style name="Theme.Diary.Translucent">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

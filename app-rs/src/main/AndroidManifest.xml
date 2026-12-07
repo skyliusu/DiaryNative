@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- P2-7 命令桥：只给同签名的正式版用（第二道闸；代码里还有签名比对） -->
+    <permission
+        android:name="${applicationId}.permission.BRIDGE"
+        android:protectionLevel="signature" />
+
+    <queries>
+        <package android:name="com.diary.app" />
+        <provider android:authorities="com.diary.app.memories" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:allowNativeHeapPointerTagging="false"
+        android:extractNativeLibs="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
+
+        <activity
+            android:name="dev.dioxus.main.MainActivity"
+            android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:launchMode="singleTask"
+            android:enableOnBackInvokedCallback="true"
+            android:windowSoftInputMode="adjustResize">
+            <!-- 桌面启动入口由下方三个 activity-alias 提供，MainActivity 保留深链入口。 -->
+            <!-- 深链 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="shiguang" android:host="memory" />
+                <data android:scheme="shiguang" android:host="chat" />
+                <data android:scheme="shiguang" android:host="groups" />
+                <data android:scheme="shiguang" android:host="timeline" />
+                <data android:scheme="shiguang" android:host="trash" />
+                <data android:scheme="shiguang" android:host="settings" />
+                <data android:scheme="shiguang" android:host="privacy" />
+                <data android:scheme="shiguang" android:host="reminders" />
+                <data android:scheme="shiguang" android:host="new" />
+                <data android:scheme="shiguang" android:host="home" />
+            </intent-filter>
+        </activity>
+
+        <!-- 默认图标（安装后唯一启用的桌面启动入口） -->
+        <activity-alias
+            android:name="dev.dioxus.main.LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity="dev.dioxus.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 玻璃风格图标 -->
+        <activity-alias
+            android:name="dev.dioxus.main.LauncherGlass"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_glass"
+            android:roundIcon="@mipmap/ic_launcher_glass"
+            android:targetActivity="dev.dioxus.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 单色风格图标 -->
+        <activity-alias
+            android:name="dev.dioxus.main.LauncherMono"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:targetActivity="dev.dioxus.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 2×2 桌面小组件：记录此刻 / 快速新建 / 时间轴 -->
+        <receiver
+            android:name="dev.dioxus.main.MemoryWidgetProviderRs"
+            android:exported="true"
+            android:label="@string/widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/memory_widget_info" />
+        </receiver>
+
+        <!-- P3：通知记忆监听；只读取用户授权的通知，写入 Rust 命令队列。 -->
+        <service
+            android:name="dev.dioxus.main.NotificationMemoryService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- P2-7：Rust 待执行写命令 → 正式版（Room 唯一写者）消费后 ack -->
+        <provider
+            android:name="dev.dioxus.main.CommandBridgeProvider"
+            android:authorities="${applicationId}.commands"
+            android:exported="true"
+            android:readPermission="${applicationId}.permission.BRIDGE"
+            android:writePermission="${applicationId}.permission.BRIDGE" />
+
+        <!-- Rust MCP 监听器的 Android 前台保活壳；监听 socket 仍由 Activity 中的 Rust 初始化。 -->
+        <service
+            android:name="dev.dioxus.main.McpServerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local_mcp_server" />
+        </service>
+
+        <receiver
+            android:name="dev.dioxus.main.FireReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="dev.dioxus.main.reminder.FIRE" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name="dev.dioxus.main.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

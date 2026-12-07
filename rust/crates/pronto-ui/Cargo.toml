@@ -1,0 +1,54 @@
+[package]
+name = "pronto-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "拾光（Pronto）Rust UI：Dioxus RSX 渲染到系统 WebView"
+
+[lib]
+name = "pronto_ui"
+# Android 侧编成 .so 被 Kotlin 壳加载（Dioxus 的 mobile 后端 = wry + android-activity）。
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# `mobile` 会带上 dioxus-desktop 的 Android 后端（wry WebView），保留 IME/CSS 能力。
+default = ["mobile"]
+
+mobile = ["dioxus/mobile"]
+# 桌面预览（`cargo run -p pronto-ui --features preview`）：
+# 同一套 RSX/CSS 在 Windows 的 WebView2 里跑，用来在没有安卓设备时对照 UI。
+# 单独开 feature 是为了 Android 交叉编译时不去编 bin target（省时间、少一个 exe）。
+preview = []
+# 静态快照：把同一套 RSX 用 dioxus-ssr 渲染成 index.html，再用 Edge 无头模式截图。
+# 用途：没有安卓设备、桌面 WebView 又跑不起来时，仍然能看见真实布局（像素级对照 CSS）。
+snapshot = ["dep:dioxus-ssr"]
+
+[[bin]]
+name = "pronto-ui-preview"
+path = "src/preview.rs"
+required-features = ["preview"]
+
+[[bin]]
+name = "pronto-ui-snapshot"
+path = "src/snapshot.rs"
+required-features = ["snapshot"]
+
+[dependencies]
+dioxus = { version = "0.7", default-features = false, features = ["lib", "launch", "logger"] }
+dioxus-ssr = { version = "0.7", optional = true }
+pronto-core = { path = "../pronto-core" }
+# P5：iOS 弹簧 → CSS linear() 的纯数学/样式生成（可单独 host 单测）
+pronto-motion = { path = "../pronto-motion" }
+# P3-2：LLM 调用挪到后台线程（dioxus-desktop 的 tokio_runtime 已带多线程 runtime）
+tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+# 会话 store 单测（不依赖 WebView / dioxus launch）
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.14"
+log = "0.4"
+jni = "0.21"

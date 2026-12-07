@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HyperOS 返回退场：当前页右移出 + 淡出 + 轻微缩放，镜像推入 -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/sg_emphasized">
+    <translate
+        android:fromXDelta="0"
+        android:toXDelta="22%"
+        android:duration="340" />
+    <alpha
+        android:fromAlpha="1.0"
+        android:toAlpha="0.35"
+        android:duration="340" />
+    <scale
+        android:fromXScale="1.0"
+        android:toXScale="0.96"
+        android:fromYScale="1.0"
+        android:toYScale="0.96"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:duration="340" />
+</set>

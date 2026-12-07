@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_memory"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_new"
+        android:shortcutShortLabel="@string/shortcut_new_short"
+        android:shortcutLongLabel="@string/shortcut_new_long">
+        <intent
+            android:action="com.diary.app.action.NEW_MEMORY"
+            android:targetPackage="com.diary.app"
+            android:targetClass="com.mt.pronto.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="timeline"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_timeline"
+        android:shortcutShortLabel="@string/shortcut_timeline_short"
+        android:shortcutLongLabel="@string/shortcut_timeline_long">
+        <intent
+            android:action="com.diary.app.action.TIMELINE"
+            android:targetPackage="com.diary.app"
+            android:targetClass="com.mt.pronto.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search_short"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="com.diary.app.action.SEARCH"
+            android:targetPackage="com.diary.app"
+            android:targetClass="com.mt.pronto.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="privacy"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_privacy"
+        android:shortcutShortLabel="@string/shortcut_privacy_short"
+        android:shortcutLongLabel="@string/shortcut_privacy_long">
+        <intent
+            android:action="com.diary.app.action.PRIVACY"
+            android:targetPackage="com.diary.app"
+            android:targetClass="com.mt.pronto.MainActivity" />
+    </shortcut>
+</shortcuts>

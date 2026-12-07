@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「分享为图片」的输出目录：cache/shared_images -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path
+        name="shared_images"
+        path="shared_images/" />
+    <cache-path
+        name="camera"
+        path="camera/" />
+</paths>

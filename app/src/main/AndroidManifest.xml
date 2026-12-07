@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- P2-7：app-rs 命令桥的自定义权限（signature 级，只有同签名可持有） -->
+    <uses-permission android:name="com.diary.app.rs.permission.BRIDGE" />
+
+    <queries>
+        <!-- Android 11+ 包可见性：要查 app-rs 的命令队列 Provider -->
+        <provider android:authorities="com.diary.app.rs.commands" />
+        <package android:name="com.diary.app.rs" />
+    </queries>
+
+    <application
+        android:name=".DiaryApplication"
+        android:allowBackup="true"
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Diary">
+
+        <!-- DiaryApplication 实现 Configuration.Provider 提供自定义 AppWorkerFactory，
+             必须移除 WorkManager 默认 initializer，改为按需初始化，避免配置冲突。 -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                tools:node="remove" />
+        </provider>
+
+        <!-- 方案 C：同签名只读导出，给 app-rs（Rust 版）双装时读同一份数据 -->
+        <provider
+            android:name=".data.export.MemoriesExportProvider"
+            android:authorities="com.diary.app.memories"
+            android:exported="true"
+            android:grantUriPermissions="false" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:fitsSystemWindows="false"
+            android:theme="@style/Theme.Diary.Splash">
+            <!-- 桌面启动入口拆到三个 activity-alias（默认 / 玻璃 / 单色），
+                 由「设置 → 显示与主题 → 应用图标」通过 setComponentEnabledSetting 切换。
+                 这样同一个 MainActivity 可以有三种桌面图标，而分享入口不受影响。 -->
+
+            <!-- 系统分享：图片（含截图）与文本/链接都可分享到拾光，自动归档为记忆并可带入对话 -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- 长按桌面图标：新建记忆 / 时间轴 / 搜索 / 隐私记忆 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- 默认图标（安装后唯一启用的启动入口） -->
+        <activity-alias
+            android:name=".LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 玻璃风格图标 -->
+        <activity-alias
+            android:name=".LauncherGlass"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_glass"
+            android:roundIcon="@mipmap/ic_launcher_glass"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 单色风格图标 -->
+        <activity-alias
+            android:name=".LauncherMono"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_mono"
+            android:roundIcon="@mipmap/ic_launcher_mono"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- 2×2 桌面小组件：记录此刻 / 快速新建 / 时间轴 -->
+        <receiver
+            android:name=".widget.MemoryWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/memory_widget_info" />
+        </receiver>
+
+        <!-- 记忆详情（金标联盟一镜到底的目标页：从列表卡片展开 / 收回原位）。
+             theme 用 TransitionHost：显式关掉系统窗口动画，把「卡片→详情页」这段
+             完全交给 SharedView Kit，避免系统 fade 与 Kit 的展开动画叠加出黑帧。 -->
+        <activity
+            android:name=".ui.memory.MemoryDetailActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Diary.TransitionHost"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- 分享归档前台服务：独立生命周期处理下载与落库，避免 Activity 被回收导致分享丢失 -->
+        <service
+            android:name=".service.ShareIngestService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- 本机 MCP Server：超级小爱通过 MiAIPlus 等 HTTP MCP 客户端发现 / 调用拾光记忆工具 -->
+        <service
+            android:name=".mcp.McpServerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="local_mcp_server" />
+        </service>
+
+        <!-- 通知记忆：用户授予通知使用权后，命中关键词/白名单的通知自动转记忆。
+             系统绑定服务，BIND_NOTIFICATION_LISTENER_SERVICE 权限确保只有系统能绑定；
+             是否真正写入由服务内部 AgentPrefs.notificationMemoryOn 开关控制。 -->
+        <service
+            android:name=".notification.NotificationMemoryService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- 记忆提醒：到点弹通知 -->
+        <receiver
+            android:name=".notification.ReminderReceiver"
+            android:exported="false" />
+
+        <!-- 提醒「完成」快捷操作（通知栏按钮 / 小米超级岛操作条） -->
+        <receiver
+            android:name=".notification.ReminderDoneReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.diary.app.action.REMINDER_DONE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 开机 / 应用升级后重建提醒闹钟 -->
+        <receiver
+            android:name=".notification.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 记忆「分享为图片」：把截图写入 cache，再以 content:// 分享给其他应用 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+
+</manifest>

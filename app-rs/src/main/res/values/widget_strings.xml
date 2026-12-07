@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 桌面小组件 -->
+    <string name="widget_title">拾光</string>
+    <string name="widget_subtitle">记录此刻</string>
+    <string name="widget_hint">把今天留在这里</string>
+    <string name="widget_add">+ 新建记忆</string>
+    <string name="widget_timeline">时间轴</string>
+    <string name="widget_description">快速记录与时间轴入口</string>
+</resources>

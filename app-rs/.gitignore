@@ -1,0 +1,12 @@
+# Gradle
+build/
+# 由 wry 的 build.rs 在 cargo 交叉编译 Android 时生成（见 .workbuddy/build-android.sh），
+# 不要提交：包名/库名一改就会与 .so 不一致。
+src/main/kotlin/dev/dioxus/main/Ipc.kt
+src/main/kotlin/dev/dioxus/main/Logger.kt
+src/main/kotlin/dev/dioxus/main/PermissionHelper.kt
+src/main/kotlin/dev/dioxus/main/RustWebChromeClient.kt
+src/main/kotlin/dev/dioxus/main/RustWebView.kt
+src/main/kotlin/dev/dioxus/main/RustWebViewClient.kt
+src/main/kotlin/dev/dioxus/main/WryActivity.kt
+src/main/kotlin/dev/dioxus/main/proguard-wry.pro

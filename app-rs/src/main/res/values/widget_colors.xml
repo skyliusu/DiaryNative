@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 桌面小组件：与主应用 ShiGuangPalette 的浅色纸底和品牌色一致。 -->
+    <color name="widget_bg">#F7F3EC</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#1F1B16</color>
+    <color name="widget_text_secondary">#7A7166</color>
+    <color name="widget_accent">#D97706</color>
+    <color name="widget_hairline">#E5DED3</color>
+</resources>

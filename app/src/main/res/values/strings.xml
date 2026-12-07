@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">拾光</string>
+    <string name="snap_service_label">拾光 截屏识记</string>
+    <string name="snap_service_desc">开启后，拾光可以读取当前屏幕上的文字与控件信息，在你截图或手动触发时生成一条「识记」保存在本机。所有数据仅存储在本地，不会上传；密码输入框与安全窗口内容不会被记录。</string>
+    <string name="notification_memory_label">拾光 通知记忆</string>
+
+    <!-- 长按图标快捷方式 -->
+    <string name="shortcut_new_short">新建记忆</string>
+    <string name="shortcut_new_long">新建一条记忆</string>
+    <string name="shortcut_timeline_short">时间轴</string>
+    <string name="shortcut_timeline_long">回看记忆时间轴</string>
+    <string name="shortcut_search_short">搜索</string>
+    <string name="shortcut_search_long">搜索记忆</string>
+    <string name="shortcut_privacy_short">隐私记忆</string>
+    <string name="shortcut_privacy_long">验证并进入隐私记忆</string>
+
+    <!-- 桌面小组件 -->
+    <string name="widget_title">拾光</string>
+    <string name="widget_subtitle">记录此刻</string>
+    <string name="widget_hint">把今天留在这里</string>
+    <string name="widget_add">+ 新建记忆</string>
+    <string name="widget_timeline">时间轴</string>
+    <string name="widget_description">快速记录与时间轴入口</string>
+</resources>

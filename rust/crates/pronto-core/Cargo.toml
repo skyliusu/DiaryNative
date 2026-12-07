@@ -1,0 +1,32 @@
+[package]
+name = "pronto-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "拾光（Pronto）的 Rust 核心：领域模型、数据库、搜索、提醒、备份"
+
+[lib]
+name = "pronto_core"
+# cdylib → Android APK 里的 libpronto_core.so（JNI 入口）
+# rlib   → 被 UI crate（pronto-ui）与单元测试直接引用
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# 加密备份（对齐 Kotlin BackupManager SGB1）
+aes-gcm = "0.10"
+pbkdf2 = "0.12"
+sha2 = "0.10"
+getrandom = "0.2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = "0.14"
+log = "0.4"
+# NDK 的 sysroot 里没有 libsqlite3（不是公开 NDK API），所以自带 SQLite 源码编译。
+# 代价是每个 ABI 多约 700KB；收益是版本可控、不吃 OEM 差异，能稳定读 Room 写的库。
+rusqlite = { version = "0.32", features = ["bundled"], default-features = false }
+# 真 LLM HTTP（仅 Android；宿主测试不链 TLS）
+ureq = { version = "2.10", features = ["json"] }

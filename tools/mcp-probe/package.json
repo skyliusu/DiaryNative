@@ -1,0 +1,10 @@
+{
+  "name": "shiguang-mcp-probe",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "用官方 @modelcontextprotocol/sdk 对拾光 MCP 做端到端握手验证",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  }
+}

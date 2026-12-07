@@ -1,0 +1,22 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/pronto-core",
+    "crates/pronto-motion",
+    "crates/pronto-ui",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+
+[profile.release]
+# APK 里带的是 .so，体积和启动时间比编译时间重要：
+# 开 LTO + 单 codegen unit 换运行时性能，panic=abort 去掉 unwinding 表。
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+opt-level = "z"

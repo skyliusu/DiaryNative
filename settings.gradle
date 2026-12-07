@@ -1,0 +1,30 @@
+pluginManagement {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        // 金标联盟 SharedView Kit（一镜到底/无缝动画）内测仓库
+        maven {
+            url 'http://nexus.itgsa.com:5566/repository/sharedViewKit/'
+            allowInsecureProtocol = true
+            content { includeGroup 'gsai.sdk' }
+        }
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "DiaryNative"
+include ':app'
+// Rust（Dioxus + WebView）版本，P1 阶段与 Kotlin 版并存安装
+include ':app-rs'

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Diary" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/brand_500</item>
+        <item name="colorPrimaryDark">@color/brand_600</item>
+        <item name="colorAccent">@color/brand_500</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowTranslucentStatus">false</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <!-- 页面转场统一走淡入淡出（目标 App 的 ActivityAnimations 同款）。
+             旧实现是 slide_in_right / slide_out_left 四件套：整页横向位移在
+             一镜到底、预测性返回、应用内自绘转场同时存在时会互相打架，
+             而且每帧都要重绘整页，120Hz 下合成带宽吃紧。 -->
+        <item name="android:windowAnimationStyle">@style/Animation.Diary</item>
+    </style>
+
+    <!-- 冷启动：用系统 SplashScreen 承载启动画面，postSplashScreenTheme 回到 Theme.Diary。
+         动画时长设 0——启动图直接定格，由 Compose 首帧接手，避免「Splash 自己又动一下」。 -->
+    <style name="Theme.Diary.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/window_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_round</item>
+        <item name="windowSplashScreenAnimationDuration">0</item>
+        <item name="postSplashScreenTheme">@style/Theme.Diary</item>
+    </style>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HyperOS 强调减速：快出慢停（cubic-bezier 0.2, 0, 0, 1），转场推入统一使用 -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:pathData="M 0,0 C 0.2,0 0,1 1,1" />

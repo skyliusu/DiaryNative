@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  页面转场退场：纯淡出（对齐大狗记 3.0.3 的 fade_out）。
+
+  比进场短 100ms：退场是「让位」，更快能让下面的页面更早被看清，
+  这也是目标 App 里 fade_out 与 fade_in 共用同一份系统资源的用意
+  ——同一曲线、同时长，视觉上才是「一层淡出、一层淡入」的交叉淡化。
+-->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromAlpha="1.0"
+    android:toAlpha="0.0"
+    android:duration="220"
+    android:interpolator="@interpolator/sg_emphasized" />

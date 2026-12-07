@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  页面转场进场：纯淡入（对齐大狗记 3.0.3 的 fade_in）。
+
+  目标 App 的 ActivityAnimations 把 openEnter / closeEnter 全部指向系统
+  fade_in，openExit / closeExit 指向系统 fade_out——没有任何滑动分量。
+  理由：滑动转场需要整页位移，与一镜到底 / 预测性返回叠在一起时会互相打架，
+  淡入淡出只动 alpha，合成成本最低，且不与任何自绘转场冲突。
+-->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromAlpha="0.0"
+    android:toAlpha="1.0"
+    android:duration="320"
+    android:interpolator="@interpolator/sg_emphasized" />

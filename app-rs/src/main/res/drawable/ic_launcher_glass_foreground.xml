@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  玻璃风格图标的前景层：半透明白便签 + 顶部弧形高光 + 细亮边，
+  让图标在小尺寸下也能看出「一块玻璃」而不是纯色块。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 便签本体：半透明白，透出底下的渐变 -->
+    <path
+        android:fillColor="#D9FFFFFF"
+        android:pathData="M28,28 h52 v52 h-52 z" />
+    <!-- 三条横线 -->
+    <path
+        android:strokeColor="#8C6A3A"
+        android:strokeWidth="2"
+        android:pathData="M36,40 h36 M36,50 h36 M36,60 h24" />
+    <!-- 顶部弧形高光 -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M28,28 h52 v14 q-26,6 -52,0 z" />
+    <!-- 右侧竖向内高光 -->
+    <path
+        android:fillColor="#4DFFFFFF"
+        android:pathData="M74,34 h6 v40 h-6 z" />
+    <!-- 笔 -->
+    <path
+        android:fillColor="#211C15"
+        android:pathData="M70,22 L78,30 L62,46 L54,38 Z" />
+</vector>

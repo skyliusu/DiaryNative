@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 品牌色：仅用于冷启动阶段（Compose 主题接管前）的系统窗口着色。
+         应用内所有配色请以 ui/ShiGuangTheme.kt 的 ShiGuangPalette 为准。 -->
+    <color name="brand_500">#D97706</color>
+    <color name="brand_600">#B45309</color>
+
+    <!-- 冷启动窗口底色：SplashScreen 与首帧 Compose 之间不能出现白/黑闪，
+         取与浅色纸底一致的值（深色模式在 values-night 覆盖）。 -->
+    <color name="window_background">#F7F3EC</color>
+
+    <!-- 桌面小组件（浅色） -->
+    <color name="widget_bg">#F7F3EC</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#1F1B16</color>
+    <color name="widget_text_secondary">#7A7166</color>
+    <color name="widget_accent">#D97706</color>
+    <color name="widget_hairline">#E5DED3</color>
+
+    <!-- 遗留 View 资源链接所需的颜色定义（Compose 主题不读这些）。 -->
+    <color name="blue_50">#E3F2FD</color>
+    <color name="blue_100">#BBDEFB</color>
+    <color name="blue_200">#90CAF9</color>
+    <color name="blue_500">#2196F3</color>
+    <color name="blue_600">#1E88E5</color>
+    <color name="blue_800">#1565C0</color>
+    <color name="gray_50">#FAFAFA</color>
+    <color name="gray_100">#F5F5F5</color>
+    <color name="gray_200">#EEEEEE</color>
+    <color name="gray_300">#E0E0E0</color>
+    <color name="gray_400">#BDBDBD</color>
+    <color name="gray_500">#9E9E9E</color>
+    <color name="gray_600">#757575</color>
+    <color name="gray_700">#616161</color>
+    <color name="gray_800">#424242</color>
+    <color name="red_400">#EF5350</color>
+    <color name="red_500">#F44336</color>
+</resources>

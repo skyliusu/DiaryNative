@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 冷启动窗口底色（深色）：与 ShiGuangPalette(dark=true) 的纸底一致，
+         避免深色模式下冷启动先闪一下浅色再变深。 -->
+    <color name="window_background">#121110</color>
+</resources>

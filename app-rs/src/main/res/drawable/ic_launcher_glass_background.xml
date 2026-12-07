@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  玻璃风格图标的背景层：斜向双色渐变（暖橙 → 浅杏），模拟玻璃后的透光底色。
+  用 Vector 的 linearGradient 而不是纯色，配合前景的白色高光条即可读出「玻璃」质感。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108H0z">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0" android:color="#FF7A4A" />
+                <item android:offset="0.55" android:color="#FFB27A" />
+                <item android:offset="1" android:color="#FFE3C4" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

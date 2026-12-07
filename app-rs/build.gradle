@@ -1,0 +1,66 @@
+// Rust（Dioxus + 系统 WebView）重构壳：与 :app 并存（applicationId .rs）。
+// namespace 必须是 dev.dioxus.main（wry JNI 符号硬编码）。
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'dev.dioxus.main'
+    compileSdk 36
+
+    defaultConfig {
+        // P5 接管：release 直接用正式包名覆盖安装（同签名、DB 路径不变）。
+        // debug 加 .rs 后缀并排安装，便于两版对照调试。
+        applicationId 'com.diary.app'
+        minSdk 26
+        targetSdk 36
+        // Kotlin 主线 129 / 3.22.32 是回滚包，接管版本必须更高
+        versionCode 160
+        versionName '4.0.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.rs'
+            jniDebuggable true
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    lint { abortOnError false }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+        freeCompilerArgs += '-Xskip-metadata-version-check'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.activity:activity:1.10.0'
+    implementation 'androidx.biometric:biometric:1.2.0-alpha05'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'androidx.work:work-runtime-ktx:2.10.0'
+}
