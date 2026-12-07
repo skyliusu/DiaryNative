@@ -100,7 +100,7 @@ pub fn SettingsPage(
                         }
                     }
                 }
-                p { class: "set-version", "拾光 · Rust 4.0.0 (160)" }
+                p { class: "set-version", "拾光 · Rust 4.0.0 (161)" }
             }
             if *confirm_reset.read() {
                 div { class: "guard-scrim", onclick: move |_| confirm_reset.set(false) }
@@ -382,7 +382,7 @@ pub fn SettingsSubPage(
 #[component]
 pub fn AboutPage(on_back: EventHandler<()>) -> Element {
     let mut update_status = use_signal(String::new);
-    let version = "4.0.0 (160)";
+    let version = "4.0.0 (161)";
     let check_note = if update_status.read().is_empty() {
         "已是最新版本".to_string()
     } else {
@@ -394,7 +394,7 @@ pub fn AboutPage(on_back: EventHandler<()>) -> Element {
             subtitle: Some("拾光 · 本地优先的记忆应用（Rust 原生版）"),
             on_back: on_back,
             SetGroup { title: "应用信息",
-                SetLink { label: "版本", note: Some("versionCode 160 · 4.0.0".to_string()), on_click: move |_| {} }
+                SetLink { label: "版本", note: Some("versionCode 161 · 4.0.0".to_string()), on_click: move |_| {} }
                 div { class: "set-div" }
                 SetLink {
                     label: "检查更新",

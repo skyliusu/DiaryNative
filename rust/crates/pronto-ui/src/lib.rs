@@ -186,7 +186,12 @@ pub extern "system" fn Java_dev_dioxus_main_MainActivity_setOwnerData(
                 "owner mode db={path} memories={memory_count} groups={group_count} \
                  chats={imported_chats} writer={activated}"
             );
-            jni::sys::JNI_TRUE
+            // 激活失败（待消费写命令阻塞刷新）时如实返回 FALSE，别让 Kotlin 以为已接管。
+            if activated {
+                jni::sys::JNI_TRUE
+            } else {
+                jni::sys::JNI_FALSE
+            }
         }
         Err(error) => {
             log::error!("owner writer open failed path={path} : {error}");
@@ -845,6 +850,8 @@ pub extern "system" fn Java_dev_dioxus_main_MainActivity_lockPrivacy(
         prefs::set_privacy_unlocked(false);
         prefs::set_privacy_decoy_mode(false);
         secure::set_secure(false);
+        // 只改 prefs 不会触发重新渲染：解锁态的列表/卡片会继续显示到下一次操作。
+        store::bump_generation();
     }
 }
 
@@ -922,6 +929,15 @@ fn App() -> Element {
     let mut data_rev = use_signal(|| 0u32);
     // 历史对话页「继续此对话」带入的会话 id（切到 Chat 时消费一次）
     let mut resume_chat = use_signal(|| None::<i64>);
+    // 一次性语义：进入 Chat 后清空，避免后续再进聊天页仍自动打开上一次的会话。
+    {
+        let mut resume_chat = resume_chat;
+        use_effect(move || {
+            if matches!(*route.peek(), Route::Chat) && resume_chat.peek().is_some() {
+                resume_chat.set(None);
+            }
+        });
+    }
     // 深链：冷启动的那一条在首帧直接消费；运行中的由下面的轮询接。
     // 轮询而不是写 Signal —— JNI 来自 Kotlin 主线程，Dioxus Signal 只能在本线程运行时写。
     if let Some(target) = deeplink::take_target().or_else(deeplink::take_disk_target) {
@@ -933,12 +949,16 @@ fn App() -> Element {
     // 偏好世代：设置页的开关（瀑布流等）和主页顶栏布局切换都会 bump prefs 版本，
     // 轮询到变化就让 `data_rev` 自增，让「只改了偏好」也能立刻反映到当前页。
     let mut prefs_gen = use_signal(crate::prefs::rev);
+    // 提醒/回收站页依赖「当前时间」：页面自身不会自己重绘，这里按分钟触发一次。
+    let mut last_minute = use_signal(|| crate::store::now_minute());
     // 页内二级页（编辑「更多选项」、详情全屏看图）的返回请求信号：JNI 置位后由下面的
     // 轮询递增，页面内的 effect 订阅它去关掉自己这一层。
     let mut layer_req = use_signal(|| 0u32);
     use_context_provider(|| nav::BackLayerRequest(layer_req));
     // 系统返回键：Rust 侧路由栈（见 `nav` 模块）。
-    let mut last_route = use_signal(|| route.peek().clone());
+    // 冷启动深链会在下面把 route 直接置成目标页；上一级必须从 Home 起算，
+    // 否则返回栈缺一级（详情页返回直接退出 App）。
+    let mut last_route = use_signal(|| Route::Home);
     use_effect(move || {
         let current = route.read().clone();
         let prev = last_route.peek().clone();
@@ -993,6 +1013,17 @@ fn App() -> Element {
                 }
             } else if let Some(target) = deeplink::take_disk_target() {
                 route.set(route_of(target));
+            }
+            if matches!(*route.peek(), Route::Reminders | Route::Trash) {
+                let minute = crate::store::now_minute();
+                if minute != *last_minute.peek() {
+                    last_minute.set(minute);
+                    let next = {
+                        let v = data_rev.peek();
+                        *v + 1
+                    };
+                    data_rev.set(next);
+                }
             }
             let data_gen = store::generation();
             let data_changed = data_gen != *store_gen.peek();

@@ -1622,3 +1622,45 @@ Room 的软删只置 `deletedAt`、行仍占 `memories` 主键，而 UI 侧快�
 - `libpronto_ui.so` 9,698,096 B md5 `fdee8d1c7925b9808ed83e9136c15932`。
 - `dist/shiguang-release.apk` 10,193,175 B md5 `baddd451b6d099c375c89b53c260095d`（com.diary.app/160）；`dist/shiguang-rs-debug.apk` 11,539,461 B md5 `fa4049a74e23cd29129f30914803920a`（com.diary.app.rs/160）；两包内 so 均为 `fdee8d1c…`；v2/v3 验签通过；legacy 未变。
 - 设备离线，真机待验：时间轴整页不可左右拖动、长文本换行、那年今日卡只在自身容器内横滑、其它页面不受影响。
+
+## 76. 全量缺陷排查与修复批次（161）
+
+触发：用户要求「查一下看看有没有bug」。用三个并行子代理分别审计 `pronto-core` 数据层、`pronto-ui` 外壳/交互、页面族与聊天页，主代理逐条复核代码后再修，修复后跑 `cargo check` / `cargo test` 回归。
+
+### 已修
+
+1. **外部写入不刷新**：`store::insert` / `insert_checked` 在通知桥等外部路径写入后立即 `bump_generation()`，首页/时间轴不用等用户再操作才刷新。
+2. **隐私锁回前台不重绘**：`lib.rs` 的 `lockPrivacy` 外层命令结束后由 `request_command_consume()` 改为 `bump_generation()`。
+3. **相册多图删除错位**：详情页缩略图携带原始下标（`(usize, String)`），删除当前图用原下标、页码用视图位置；缩略图解码失败不再让删除偏移。
+4. **编辑页误触关闭丢草稿**：× 在前台有未保存内容时弹「放弃这次修改？」确认框；编辑态 `can_save` 也要求正文非空，不会把标题写成正文。
+5. **「粘贴剪贴板」无效**：改为 `document::eval` 读 `navigator.clipboard.readText()` 后追加。
+6. **聊天「重新生成」重复用户消息**：`regen_once` 标记控制本次不再 push 用户消息。
+7. **新建对话后旧回复污染新会话**：`chat_gen` 代际号；异步回复返回时校验代际，不匹配直接丢弃并复位 loading。
+8. **模型请求无超时一直转圈**：`ureq` 连接 8s / 读 60s 超时。
+9. **WebDAV 父目录不存在时备份失败**：`mkcol_requests` 逐级 MKCOL（409/405 视为已存在）。
+10. **回收站/提醒事项不刷新**：根轮询在 `Reminders`/`Trash` 路由下按分钟推进 `data_rev`。
+11. **通知记忆设置写入后不重绘**：命令消费后 bump generation。
+12. **深链冷启动返回直接退出**：`last_route` 初值改为 `Route::Home`；`resume_chat` 改为一次性消费。
+13. **接稿 `setOwnerData` 恒报成功**：`repository::set_active` 失败时返回 `JNI_FALSE`。
+14. **错误串回显账号信息**：WebDAV/LLM 错误经 `sanitize_error` 抹掉 URL 凭据与 query，并截断长度。
+15. **导出分享文件记录混淆**：导出后登记导出文件，取消分享不再误报。
+16. **保存按钮逻辑**：新建/编辑统一 `!content.trim().is_empty() || !title.trim().is_empty()`，图片可选。
+
+### 未修（记录，供后续排期）
+
+- Kotlin 主包写入路径未按 Rust 契约做 id remap：回滚到 Kotlin 主包后再接管可能出现 UNIQUE 冲突（软件内提示已改为"库内真实水位"，但跨包契约未覆盖）。
+- 聊天队列 pending 有两套实现，极端并发下仍可能重复/丢消息。
+- MCP 服务 `Access-Control-Allow-Origin: *`，未校验 Origin（本机 App 内嵌场景风险有限）。
+- 聊天正文搜索对 CJK 分词后 LIKE 无 NULL 防护；检索范围过滤语料空时无结果。
+- `store::generation` 泄漏：异常路径上代际计数可能只增不清（仅影响刷新次数）。
+- 子页面浮层（聊天历史、查看器）尚未接入返回手势；回收站/详情部分浮层同一问题。
+- 主题切换 `set_theme` 未 bump（主题守卫已兜底）。
+- 详情页 `meta` 数据源可能过时；相册缩略图复用原图（内存）。
+
+### 验证
+
+- `cargo check -p pronto-ui`：EXIT=0（49 warnings，均为既有）。
+- `cargo test -p pronto-core`：149 passed / 0 failed / 1 ignored（`official_mcp_sdk_probe_passes` 需干净本地代理环境，标 `#[ignore]`；单跑偶发 `fetch failed`，非代码缺陷）。
+- `build-android.sh`（pronto-ui, arm64-v8a）：release 37.90s；`libpronto_ui.so` 9,718,040 B md5 `287745c7462dffa3f35ff317a66f83c8`。
+- `dist/shiguang-release.apk` 10,205,463 B md5 `0e4949fdf179cf8f9a56e8e625d6bd14`（com.diary.app/161，v2/v3 验签通过，包内 so 同 so md5）；`dist/shiguang-rs-debug.apk` 11,550,405 B md5 `23455c77ad011312e61455a57017b787`（com.diary.app.rs/161，包内 so 同 md5）；legacy 未变。
+- 设备离线，真机回归待：通知记忆即时刷新、隐私锁回前台重绘、多图删除、编辑关闭确认、粘贴、聊天重新生成/新会话、WebDAV 备份、模型超时。

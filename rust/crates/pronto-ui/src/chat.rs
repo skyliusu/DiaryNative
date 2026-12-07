@@ -94,6 +94,10 @@ pub fn ChatPage(
     });
     let mut toast = use_signal(|| String::new());
     let mut draft_images = use_signal(|| Vec::<String>::new());
+    // 重新生成：复用同一条用户消息，不再重复 push。
+    let mut regen_once = use_signal(|| false);
+    // 会话世代：new_chat 时自增；在途回复回来发现世代已变就丢弃（避免幽灵会话）。
+    let mut chat_gen = use_signal(|| 0u32);
     // 相册回写：轮询 picked_images.txt（只在聊天页存活期间跑）。
     use_future(move || async move {
         loop {
@@ -129,7 +133,10 @@ pub fn ChatPage(
     let busy = *loading.read();
     let ai_enabled = crate::prefs::get().ai_enabled;
     let can_send = ai_enabled && !busy && (!input.read().trim().is_empty() || draft_count > 0);
-    let llm_ready = ai_enabled && pronto_core::llm::load_config().is_usable();
+    // 宿主/桌面端没有网络实现，恒走 mock；顶栏要如实显示「mock」。
+    let llm_ready = ai_enabled
+        && cfg!(target_os = "android")
+        && pronto_core::llm::load_config().is_usable();
     let title_display = if session_title.read().is_empty() {
         "记忆助手".to_string()
     } else {
@@ -184,17 +191,29 @@ pub fn ChatPage(
         let mut input = input;
         let mut draft_images = draft_images;
         let mut persist = persist.clone();
+        let mut regen_once = regen_once;
+        let mut chat_gen = chat_gen;
+        let mut toast = toast;
         move |text: String| {
-            let imgs: Vec<String> = {
+            if *loading.read() {
+                return;
+            }
+            let push_user = {
+                let mut r = regen_once.write();
+                let v = !*r;
+                *r = false;
+                v
+            };
+            let imgs: Vec<String> = if push_user {
                 let mut d = draft_images.write();
                 std::mem::take(&mut *d)
+            } else {
+                Vec::new()
             };
             if text.trim().is_empty() && imgs.is_empty() {
                 return;
             }
-            if *loading.read() {
-                return;
-            }
+            let gen_at_start = *chat_gen.peek();
             if !crate::prefs::get().ai_enabled {
                 deliver_reply(
                     &mut messages,
@@ -213,13 +232,18 @@ pub fn ChatPage(
                 };
                 session_title.set(t);
             }
-            messages.write().push(Msg {
-                role: "user".into(),
-                content: text.clone(),
-                at: now,
-                images: imgs,
-            });
-            input.set(String::new());
+            if push_user {
+                messages.write().push(Msg {
+                    role: "user".into(),
+                    content: text.clone(),
+                    at: now,
+                    images: imgs.clone(),
+                });
+                input.set(String::new());
+                if !imgs.is_empty() {
+                    toast.set("图片已留在消息里，但当前模型只支持文字，不会发给 AI".into());
+                }
+            }
             loading.set(true);
 
             let sc = scope.read().clone();
@@ -294,6 +318,11 @@ pub fn ChatPage(
                                 Ok(inner) => inner,
                                 Err(e) => Err(format!("后台任务异常：{e}")),
                             };
+                            if *chat_gen.peek() != gen_at_start {
+                                // 会话已切走/新建：丢弃这条迟到的回复，避免污染新会话。
+                                loading.set(false);
+                                return;
+                            }
                             let reply = pronto_core::llm::choose_reply(result, fallback);
                             deliver_reply(&mut messages, &mut loading, &mut persist, reply);
                         });
@@ -311,6 +340,10 @@ pub fn ChatPage(
                     }
                 }
             };
+            if *chat_gen.peek() != gen_at_start {
+                loading.set(false);
+                return;
+            }
             deliver_reply(&mut messages, &mut loading, &mut persist, reply);
         }
     };
@@ -330,7 +363,16 @@ pub fn ChatPage(
         let mut session_id = session_id;
         let mut session_title = session_title;
         let mut overlay = overlay;
+        let mut loading = loading;
+        let mut chat_gen = chat_gen;
         move |_| {
+            let next = {
+                let v = chat_gen.peek();
+                *v + 1
+            };
+            chat_gen.set(next);
+            // 在途回复按世代作废；立刻解除“正在思考”，否则新会话一直转圈。
+            loading.set(false);
             messages.write().clear();
             input.set(String::new());
             session_id.set(0);
@@ -462,6 +504,7 @@ pub fn ChatPage(
                                             onclick: {
                                                 let mut messages = messages;
                                                 let mut reply_with = reply_with.clone();
+                                                let mut regen_once = regen_once;
                                                 move |_| {
                                                     let mut ms = messages.write();
                                                     while let Some(last) = ms.last() {
@@ -478,6 +521,7 @@ pub fn ChatPage(
                                                         .map(|m| m.content.clone());
                                                     drop(ms);
                                                     if let Some(p) = prompt {
+                                                        regen_once.set(true);
                                                         reply_with(p);
                                                     }
                                                 }

@@ -19,10 +19,9 @@ pub fn RemindersPage(
     on_open: EventHandler<Memory>,
 ) -> Element {
     let _ = rev;
-    let now = use_memo(now_ms);
+    let now = now_ms();
     // 每次渲染读 store，清除提醒后立即刷新
     let items = store.list_reminders();
-    let _now = *now.read();
 
     rsx! {
         div { class: "app memory-bg",
@@ -46,7 +45,7 @@ pub fn RemindersPage(
                     ReminderCard {
                         key: "{m.id}",
                         memory: m.clone(),
-                        now: *now.read(),
+                        now,
                         on_open: {
                             let on_open = on_open.clone();
                             let mem = m.clone();

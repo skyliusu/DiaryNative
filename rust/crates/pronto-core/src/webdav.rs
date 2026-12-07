@@ -272,6 +272,31 @@ pub fn put_request(cfg: &WebDavConfig, bytes: &[u8]) -> Request {
 }
 
 /// 目录不存在时补建：对目录 URL 发 MKCOL，已存在（405）视为成功。
+/// 逐级 MKCOL 请求：很多服务端（群晖/Nextcloud 的部分配置、坚果云）要求
+/// 父目录存在才能创建子目录，只 MKCOL 最深一级会返回 409。
+pub fn mkcol_requests(cfg: &WebDavConfig) -> Vec<Request> {
+    let mut url = normalize_base(&cfg.url);
+    let mut out = Vec::new();
+    for seg in cfg.remote_dir.trim().trim_matches('/').split('/') {
+        let seg = seg.trim();
+        if seg.is_empty() {
+            continue;
+        }
+        url.push('/');
+        url.push_str(seg);
+        out.push(Request {
+            method: "MKCOL".to_string(),
+            url: url.clone(),
+            headers: common_headers(cfg),
+            body: None,
+        });
+    }
+    if out.is_empty() {
+        out.push(mkcol_request(cfg));
+    }
+    out
+}
+
 pub fn mkcol_request(cfg: &WebDavConfig) -> Request {
     Request {
         method: "MKCOL".to_string(),
@@ -327,11 +352,22 @@ pub fn upload(t: &dyn Transport, cfg: &WebDavConfig, bytes: &[u8]) -> Result<Str
         return Err(status_error(first.status, "上传备份"));
     }
 
-    let mkcol = mkcol_request(cfg);
-    let made = t.send(&mkcol)?;
-    // 405 = 目录已存在；201 = 已有/新建成功。
-    if !(is_success(made.status) || made.status == 405) {
-        return Err(status_error(made.status, "创建远程目录"));
+    // 逐级建目录：父级 409 时先建父级，再建下一级。
+    let mut mkcol_409 = None;
+    for mkcol in mkcol_requests(cfg) {
+        let made = t.send(&mkcol)?;
+        match made.status {
+            // 201 = 新建成功；405 = 已存在。
+            s if is_success(s) || s == 405 => {}
+            409 => {
+                // 父目录不存在：记录后继续尝试更深一层（有些服务端会隐式建父级）。
+                mkcol_409 = Some(status_error(409, "创建远程目录"));
+            }
+            s => return Err(status_error(s, "创建远程目录")),
+        }
+    }
+    if let Some(err) = mkcol_409 {
+        return Err(format!("{err}（请先确认 WebDAV 根路径可写，或把远程目录改成已存在的路径）"));
     }
 
     let retry = t.send(&put)?;
@@ -397,9 +433,25 @@ impl Transport for UreqTransport {
                 status: code,
                 body: UreqTransport::read_body(resp.into_reader()),
             }),
-            Err(err) => Err(format!("网络请求失败：{err}")),
+            Err(err) => Err(format!("网络请求失败：{}", sanitize_error(&err.to_string()))),
         }
     }
+}
+
+/// 网络错误串脱敏：去掉 URL 里的 userinfo（可能内嵌账号密码）与 query。
+pub fn sanitize_error(message: &str) -> String {
+    let mut out = message.to_string();
+    if let Some(scheme) = out.find("://") {
+        let start = scheme + 3;
+        if let Some(at) = out[start..].find('@') {
+            let cut = start + at + 1;
+            out.replace_range(start..cut, "***@");
+        }
+    }
+    if let Some(query) = out.find('?') {
+        out.truncate(query);
+    }
+    out
 }
 
 #[cfg(not(target_os = "android"))]
@@ -571,15 +623,21 @@ mod tests {
 
     #[test]
     fn upload_mkcols_then_retries_on_404() {
+        // 远程目录 `shiguang/backup` 逐级建：先 shiguang，再 shiguang/backup。
         let mock = Mock::new(vec![
             Response { status: 404, body: Vec::new() },
+            Response { status: 201, body: Vec::new() },
             Response { status: 201, body: Vec::new() },
             Response { status: 201, body: Vec::new() },
         ]);
         upload(&mock, &cfg(), b"x").expect("upload after mkcol");
         let calls = mock.calls();
-        assert_eq!(calls.iter().map(|c| c.method.as_str()).collect::<Vec<_>>(), ["PUT", "MKCOL", "PUT"]);
-        assert_eq!(calls[1].url, remote_dir_url(&cfg()));
+        assert_eq!(
+            calls.iter().map(|c| c.method.as_str()).collect::<Vec<_>>(),
+            ["PUT", "MKCOL", "MKCOL", "PUT"]
+        );
+        assert!(calls[1].url.ends_with("/shiguang"));
+        assert_eq!(calls[2].url, remote_dir_url(&cfg()));
         assert!(calls[1].body.is_none());
     }
 
@@ -588,10 +646,22 @@ mod tests {
         let mock = Mock::new(vec![
             Response { status: 409, body: Vec::new() },
             Response { status: 405, body: Vec::new() },
+            Response { status: 405, body: Vec::new() },
             Response { status: 204, body: Vec::new() },
         ]);
         upload(&mock, &cfg(), b"x").expect("upload with 405 dir");
-        assert_eq!(mock.calls().len(), 3);
+        assert_eq!(mock.calls().len(), 4);
+    }
+
+    #[test]
+    fn mkcol_requests_walk_parents() {
+        let reqs = mkcol_requests(&cfg());
+        assert_eq!(reqs.len(), 2);
+        assert!(reqs[0].url.ends_with("/shiguang"));
+        assert_eq!(reqs[1].url, remote_dir_url(&cfg()));
+        let root = WebDavConfig { url: "https://a.com/dav".into(), ..Default::default() };
+        assert!(mkcol_requests(&root).is_empty() == false);
+        assert_eq!(mkcol_requests(&root).len(), 1);
     }
 
     #[test]

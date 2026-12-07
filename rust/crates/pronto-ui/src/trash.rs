@@ -14,7 +14,7 @@ const DAY_MS: i64 = 86_400_000;
 #[component]
 pub fn TrashPage(store: Store, rev: u32, on_back: EventHandler<()>) -> Element {
     let _ = rev;
-    let now = use_memo(now_ms);
+    let now = now_ms();
     let mut tick = use_signal(|| 0u32);
     let _ = *tick.read();
     let items = store.trash();
@@ -82,7 +82,7 @@ pub fn TrashPage(store: Store, rev: u32, on_back: EventHandler<()>) -> Element {
                         TrashCard {
                             key: "{memory.id}",
                             memory: memory.clone(),
-                            now: *now.read(),
+                            now,
                             on_restore: {
                                 let s = store.clone();
                                 let id = memory.id;

@@ -46,6 +46,18 @@ pub fn EditorSheet(store: Store, editing: Option<Memory>, on_close: EventHandler
     let mut group_id = use_signal(|| initial.group_id);
     let mut images = use_signal(|| initial.images.clone());
     let mut options_open = use_signal(|| false);
+    // 未保存改动：× 与系统返回都要先确认，避免误触丢内容。
+    let mut confirm_close = use_signal(|| false);
+    let baseline = use_hook(|| {
+        (
+            content.peek().clone(),
+            title.peek().clone(),
+            images.peek().clone(),
+        )
+    });
+    let dirty = *content.read() != baseline.0
+        || *title.read() != baseline.1
+        || *images.read() != baseline.2;
     // 「更多选项」是页内二级页（没有独立 Route）：系统返回手势先关它，而不是退出
     // 整个新建/编辑页；关掉之后再次返回才走路由栈退到上一级。
     crate::nav::use_layer_back(options_open, move || options_open.set(false));
@@ -74,11 +86,8 @@ pub fn EditorSheet(store: Store, editing: Option<Memory>, on_close: EventHandler
 
     let content_len = content.read().chars().count();
     let title_len = title.read().chars().count();
-    let can_save = if is_edit {
-        true
-    } else {
-        !content.read().trim().is_empty() || !title.read().trim().is_empty()
-    };
+    // 编辑态同样要求正文非空：空正文保存会把记忆内容清空（只留标题）。
+    let can_save = !content.read().trim().is_empty() || !title.read().trim().is_empty();
 
     let cat_id = category.read().clone();
     let cat_label = label_of(&cat_id);
@@ -98,7 +107,11 @@ pub fn EditorSheet(store: Store, editing: Option<Memory>, on_close: EventHandler
             if body.is_empty() && head.is_empty() {
                 return;
             }
-            let content_final = if body.is_empty() { head.clone() } else { body };
+            let content_final = if body.is_empty() && !is_edit {
+                head.clone()
+            } else {
+                body
+            };
             let gid = *group_id.read();
             let imgs = images.read().clone();
             if let Some(mut base) = editing.clone() {
@@ -259,7 +272,13 @@ pub fn EditorSheet(store: Store, editing: Option<Memory>, on_close: EventHandler
                 button {
                     class: "circle-btn",
                     aria_label: "关闭",
-                    onclick: move |_| on_close.call(()),
+                    onclick: move |_| {
+                        if dirty {
+                            confirm_close.set(true);
+                        } else {
+                            on_close.call(());
+                        }
+                    },
                     {icons::icon("close")}
                 }
                 h1 { "{heading}" }
@@ -285,7 +304,32 @@ pub fn EditorSheet(store: Store, editing: Option<Memory>, on_close: EventHandler
                     div { class: "editor-foot",
                         button {
                             class: "paste",
-                            onclick: move |_| content.set(format!("{}{}", content.read(), "")),
+                            onclick: move |_| {
+                                let mut content = content;
+                                spawn(async move {
+                                    let script = r#"
+(async function(){
+  try {
+    const t = await navigator.clipboard.readText();
+    dioxus.send(t || "");
+  } catch (e) {
+    dioxus.send("");
+  }
+})();
+"#;
+                                    let mut eval = dioxus::document::eval(script);
+                                    if let Ok(text) = eval.recv::<String>().await {
+                                        if !text.trim().is_empty() {
+                                            let mut cur = content.read().clone();
+                                            if !cur.is_empty() && !cur.ends_with('\n') {
+                                                cur.push('\n');
+                                            }
+                                            cur.push_str(&text);
+                                            content.set(cur);
+                                        }
+                                    }
+                                });
+                            },
                             "粘贴剪贴板"
                         }
                         if content_len > 0 {
@@ -333,11 +377,10 @@ pub fn EditorSheet(store: Store, editing: Option<Memory>, on_close: EventHandler
                                         aria_label: "移除图片",
                                         onclick: {
                                             let mut images = images;
+                                            let path = p.clone();
                                             move |_| {
                                                 let mut list = images.write();
-                                                if i < list.len() {
-                                                    list.remove(i);
-                                                }
+                                                list.retain(|x| x != &path);
                                             }
                                         },
                                         {icons::icon("close")}
@@ -369,6 +412,24 @@ pub fn EditorSheet(store: Store, editing: Option<Memory>, on_close: EventHandler
                     }
                 }
                 div { style: "height:24px" }
+            }
+            if *confirm_close.read() {
+                div { class: "menu-scrim", onclick: move |_| confirm_close.set(false) }
+                div { class: "confirm-dialog",
+                    h3 { "放弃这次修改？" }
+                    p { "还有未保存的内容，关闭后本次修改会丢失。" }
+                    div { class: "confirm-actions",
+                        button { class: "btn secondary", onclick: move |_| confirm_close.set(false), "继续编辑" }
+                        button {
+                            class: "btn danger",
+                            onclick: move |_| {
+                                confirm_close.set(false);
+                                on_close.call(());
+                            },
+                            "放弃"
+                        }
+                    }
+                }
             }
         }
     }

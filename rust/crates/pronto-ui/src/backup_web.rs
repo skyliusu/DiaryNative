@@ -52,12 +52,17 @@ pub fn upload_backup(password: &str) -> Result<String, String> {
         return Err("备份密码至少 8 位（与加密导出口径一致）".into());
     }
     let store = crate::store::global();
-    let count = store.list().len();
-    let json = store.export_json();
+    // 与自动备份共用同一套导出范围：手动上传同样要尊重「不含隐私/不含回收站」，
+    // 条数也取导出结果里的条目数，而不是可见列表（后者在锁定隐私时会少报）。
+    let json = store.export_json_opts(cfg.scope(), cfg.auto_include_images);
     let blob = backup::encrypt(&json, password).map_err(|e| e.to_string())?;
     let size = format!("{:.1} KB", blob.len() as f64 / 1024.0);
     let transport = transport()?;
     let url = webdav::upload(transport, &cfg, &blob)?;
+    let count = serde_json::from_str::<serde_json::Value>(&json)
+        .ok()
+        .and_then(|v| v.get("memories").and_then(|m| m.as_array()).map(|a| a.len()))
+        .unwrap_or(0);
     Ok(format!("已上传 {count} 条（{size}）→ {url}"))
 }
 

@@ -53,7 +53,7 @@ const CACHE_ENTRIES: usize = 8;
 /// `路径|字节数|修改时间`：文件被替换（同名覆盖）时键会变，自动失效。
 static CACHE: std::sync::Mutex<Vec<(String, String)>> = std::sync::Mutex::new(Vec::new());
 
-fn cache_key(path: &std::path::Path) -> Option<String> {
+fn cache_key(path: &std::path::Path, max_bytes: usize) -> Option<String> {
     let meta = std::fs::metadata(path).ok()?;
     let mtime = meta
         .modified()
@@ -61,7 +61,15 @@ fn cache_key(path: &std::path::Path) -> Option<String> {
         .duration_since(std::time::UNIX_EPOCH)
         .ok()?
         .as_millis();
-    Some(format!("{}|{}|{}", path.display(), meta.len(), mtime))
+    // 上限也进键：列表页 240KB 与详情页 2MB 的同一路径不能共用条目，
+    // 否则小上限调用会拿到超限的大 data URL。
+    Some(format!(
+        "{}|{}|{}|{}",
+        path.display(),
+        meta.len(),
+        mtime,
+        max_bytes
+    ))
 }
 
 /// 主包（`com.diary.app`）导出的卡片缩略图映射：`{"thumbs": {"<绝对路径>": "data:image/jpeg;base64,…"}}`。
@@ -117,10 +125,14 @@ pub fn remote_thumb(path: &str) -> Option<String> {
 pub fn data_url_cached(path: &str, max_bytes: usize) -> Result<String, String> {
     // 跨包私有目录读不到时，用主包交来的缩略图（见 remote_thumb）。
     if let Some(url) = remote_thumb(path) {
-        return Ok(url);
+        // data URL 的 base64 体积约为原始字节的 4/3，超出本次上限就继续走本地解码。
+        let encoded = url.len();
+        if encoded.saturating_mul(3) / 4 <= max_bytes {
+            return Ok(url);
+        }
     }
     let file = std::path::Path::new(path);
-    let key = cache_key(file);
+    let key = cache_key(file, max_bytes);
     if let Some(key) = key.as_deref() {
         if let Ok(cache) = CACHE.lock() {
             if let Some((_, url)) = cache.iter().find(|(k, _)| k == key) {

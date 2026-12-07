@@ -2320,6 +2320,8 @@ mod tests {
         assert!(!is_running());
     }
 
+    // 端到端探针依赖本机 node 与代理设置，默认不跑；需要时 `cargo test -- --ignored` 手动执行。
+    #[ignore = "e2e: requires node + clean local proxy env"]
     #[test]
     fn official_mcp_sdk_probe_passes() {
         let probe_script = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -2340,6 +2342,9 @@ mod tests {
             .arg(&probe_script)
             .arg(&url)
             .arg(TEST_TOKEN)
+            // 开发机可能配了系统代理（argo 等），本机回环不能被代理吞掉。
+            .env("NO_PROXY", "localhost,127.0.0.1")
+            .env("no_proxy", "localhost,127.0.0.1")
             .output();
         stop();
         if let Ok(out) = output {

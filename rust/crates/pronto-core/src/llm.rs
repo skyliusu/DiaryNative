@@ -100,12 +100,25 @@ pub fn chat_completion(cfg: &LlmConfig, messages: &[ChatMsg]) -> Result<String, 
             messages,
             0.7,
         );
-        let resp = ureq::post(&url)
+        // 显式超时：黑洞网络下 ureq 默认没有超时，会让聊天界面永远 loading。
+        let agent = ureq::AgentBuilder::new()
+            .timeout_connect(std::time::Duration::from_secs(8))
+            .timeout_read(std::time::Duration::from_secs(60))
+            .build();
+        let resp = agent
+            .post(&url)
             .set("Authorization", &format!("Bearer {}", cfg.api_key.trim()))
             .set("Content-Type", "application/json")
             .send_string(&body)
-            .map_err(|e| e.to_string())?;
-        let text = resp.into_string().map_err(|e| e.to_string())?;
+            .map_err(|e| {
+                format!(
+                    "模型请求失败：{}",
+                    crate::webdav::sanitize_error(&e.to_string())
+                )
+            })?;
+        let text = resp
+            .into_string()
+            .map_err(|e| format!("读取模型响应失败：{e}"))?;
         parse_completion(&text)
     }
 }

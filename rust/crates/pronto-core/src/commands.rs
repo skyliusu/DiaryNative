@@ -247,7 +247,14 @@ impl CommandQueue {
 
     fn persist(&self, queue: &[MemoryCommand]) -> Result<(), String> {
         let json = serde_json::to_string_pretty(queue).map_err(|e| e.to_string())?;
-        std::fs::write(&self.path, json).map_err(|e| format!("写命令队列失败: {e}"))
+        // 先写临时文件再原子替换：进程在写入中途被杀时，旧队列文件仍完整，
+        // 不会留下半截 JSON 被当成空队列。
+        let tmp = self.path.with_extension("json.tmp");
+        std::fs::write(&tmp, &json).map_err(|e| format!("写命令队列失败: {e}"))?;
+        std::fs::rename(&tmp, &self.path).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("替换命令队列失败: {e}")
+        })
     }
 
     pub fn pending(&self) -> usize {
@@ -312,10 +319,28 @@ impl CommandQueue {
 }
 
 fn load_queue(path: &Path) -> Vec<MemoryCommand> {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(_) => return Vec::new(),
+    };
+    match serde_json::from_str::<Vec<MemoryCommand>>(&text) {
+        Ok(queue) => queue,
+        Err(err) => {
+            // 损坏的队列不能静默当成空队列：保留证据文件，再以空队列继续，
+            // 否则下一次 submit 会把唯一残留覆盖掉。
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let backup = path.with_file_name(format!("commands.corrupt-{stamp}.json"));
+            let _ = std::fs::rename(path, &backup);
+            eprintln!(
+                "命令队列损坏（{err}），已备份到 {}，本批未消费命令可能丢失",
+                backup.display()
+            );
+            Vec::new()
+        }
+    }
 }
 
 #[cfg(test)]

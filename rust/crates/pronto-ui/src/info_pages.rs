@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::icons;
 use crate::settings::{SetGroup, SetLink, SetSwitch, SettingsSubPage};
 
-const CURRENT_VERSION: &str = "4.0.0 (160)";
+const CURRENT_VERSION: &str = "4.0.0 (161)";
 const UPDATE_PREFS_FILE: &str = "update_settings.json";
 
 /// 更新设置：本地静态检查 + 更新提醒 / Beta 通道开关。
@@ -173,6 +173,8 @@ const CHANGELOG: &[(&str, &[&str])] = &[
             "设置里的「时间轴」改为时间轴设置页：可单独开关「年度回顾」「那年今日」与卡片图片，并可从这里打开时间轴。",
             "时间轴改为分批加载：首批 30 条，底部「加载更早的记忆」按需展开，不再一次渲染全部记录。",
             "修复时间轴横向溢出：长文本/图片/年度统计不再把卡片撑出屏幕，页面不再能左右拖动。",
+            "修复一批数据一致与交互缺陷：通知写入的记忆立刻刷新、隐私锁回前台立刻重绘、相册多图删除不再删错、编辑页误触关闭先确认、『粘贴剪贴板』真正生效、聊天『重新生成』不再重复用户消息、新建对话后旧回复不再污染新会话。",
+            "修复 WebDAV 备份在父目录不存在时失败（逐级 MKCOL）；模型请求补连接/读取超时，不再永远转圈；错误串脱敏，不再回显账号信息。",
         ],
     ),
     (

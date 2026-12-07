@@ -30,6 +30,7 @@ pub fn DetailPage(
     // 优先读 store 最新（编辑后返回）
     let memory = store.get(memory.id).unwrap_or(memory);
     let gone = memory.deleted_at.is_some();
+    let memory_id = memory.id;
 
     let title = if !memory.title.is_empty() {
         memory.title.clone()
@@ -52,22 +53,52 @@ pub fn DetailPage(
         .filter(|p| !p.trim().is_empty())
         .cloned()
         .collect();
-    images.sort();
-    images.dedup();
-    let has_images = !images.is_empty();
+    // 去重但保持原顺序：`sort` 会把相册选图顺序打乱（与 Kotlin 的画廊顺序不一致）。
+    {
+        let mut seen = std::collections::HashSet::new();
+        images.retain(|p| seen.insert(p.clone()));
+    }
     // 内联上限：一屏最多 8 张（折叠轮播只露前后两张），单张 1.2 MB。
     const GALLERY_MAX_BYTES: usize = 1200 * 1024;
     const GALLERY_MAX_ITEMS: usize = 8;
     // 画廊数据放进信号：删除单张图后只刷新本地列表，不必整页重载。
-    let mut gallery_images = use_signal(|| images);
+    let mut gallery_images = use_signal(|| images.clone());
+    // 编辑页增删图片后返回：rev 变化时把 store 里的最新列表灌回画廊。
+    {
+        let mut gallery_images = gallery_images;
+        let store_for_sync = store.clone();
+        use_effect(move || {
+            let _ = rev;
+            if let Some(m) = store_for_sync.get(memory_id) {
+                let latest: Vec<String> = m
+                    .images
+                    .iter()
+                    .filter(|p| !p.trim().is_empty())
+                    .cloned()
+                    .collect();
+                let mut seen = std::collections::HashSet::new();
+                let latest: Vec<String> = latest.into_iter().filter(|p| seen.insert(p.clone())).collect();
+                if latest != *gallery_images.peek() {
+                    gallery_images.set(latest);
+                }
+            }
+        });
+    }
     let mut gallery_page = use_signal(|| 0usize);
     let mut viewer_page = use_signal(|| 0usize);
-    let thumbs: Vec<String> = gallery_images
+    // 缩略图保留「画廊原始下标」：解码失败被过滤掉时，删除按钮仍删对图。
+    let thumbs: Vec<(usize, String)> = gallery_images
         .read()
         .iter()
+        .enumerate()
         .take(GALLERY_MAX_ITEMS)
-        .filter_map(|path| pronto_core::image::data_url_cached(path, GALLERY_MAX_BYTES).ok())
+        .filter_map(|(i, path)| {
+            pronto_core::image::data_url_cached(path, GALLERY_MAX_BYTES)
+                .ok()
+                .map(|url| (i, url))
+        })
         .collect();
+    let has_images = !thumbs.is_empty();
     // 横滑页码：位置只有 JS 读得到（同首页下拉，见 gesture.rs），
     // 由局部 eval 把 `.carousel-scroll` / `.viewer-scroll` 的当前页送回来；页面卸载即断开。
     use_future(move || {
@@ -120,6 +151,9 @@ await new Promise(() => {});
     let stamp = format_full(memory.created_at);
     let cat_label = label_of(&memory.category);
     let cat_color = color_of(&memory.category);
+    // 两个删除入口各自持一份下标表（闭包要 move，thumbs 本身还要给轮播用）。
+    let thumbs_for_viewer = thumbs.clone();
+    let thumbs_for_gallery = thumbs.clone();
     let mut menu_open = use_signal(|| false);
     let menu_exiting = use_signal(|| false);
     let mut confirm_delete = use_signal(|| false);
@@ -131,7 +165,6 @@ await new Promise(() => {});
     let mut reminder_open = use_signal(|| false);
     let mut summary_open = use_signal(|| false);
     let mut toast = use_signal(|| String::new());
-    let memory_id = memory.id;
     let edit_payload = memory.clone();
     let reminder_payload = memory.clone();
     let summary_payload = memory.clone();
@@ -346,7 +379,7 @@ await new Promise(() => {});
                     div { class: "image-viewer",
                         div { class: "viewer-scroll", "data-init": "{index.min(total_images.saturating_sub(1))}",
                             div { class: "viewer-track",
-                                for src in thumbs.iter() {
+                                for (_i, src) in thumbs.iter() {
                                     div { class: "viewer-slide",
                                         img { src: "{src}", alt: "记忆图片" }
                                     }
@@ -360,8 +393,10 @@ await new Promise(() => {});
                             class: "viewer-del",
                             aria_label: "删除图片",
                             onclick: move |_| {
-                                let idx = (*viewer_page.read()).min(total_images.saturating_sub(1));
-                                delete_gallery_image(gallery_images, gallery_page, viewer_page, viewer, toast, store_for_viewer.clone(), memory_id, idx);
+                                let view_pos = (*viewer_page.read()).min(total_images.saturating_sub(1));
+                                let Some((orig_idx, _)) = thumbs_for_viewer.get(view_pos) else { return };
+                                let orig_idx = *orig_idx;
+                                delete_gallery_image(gallery_images, gallery_page, viewer_page, viewer, toast, store_for_viewer.clone(), memory_id, orig_idx, view_pos);
                             },
                             {icons::icon("trash")}
                         }
@@ -380,12 +415,12 @@ await new Promise(() => {});
                         div { class: "carousel",
                             div { class: "carousel-scroll",
                                 div { class: "carousel-track",
-                                    for (i, src) in thumbs.iter().enumerate() {
+                                    for (view_pos, (_orig_idx, src)) in thumbs.iter().enumerate() {
                                         div {
                                             class: "slide",
                                             onclick: move |_| {
-                                                viewer_page.set(i);
-                                                viewer.set(Some(i));
+                                                viewer_page.set(view_pos);
+                                                viewer.set(Some(view_pos));
                                             },
                                             img { src: "{src}", alt: "记忆图片" }
                                         }
@@ -399,8 +434,10 @@ await new Promise(() => {});
                                 class: "del-badge",
                                 aria_label: "删除图片",
                                 onclick: move |_| {
-                                    let idx = (*gallery_page.read()).min(total_images.saturating_sub(1));
-                                    delete_gallery_image(gallery_images, gallery_page, viewer_page, viewer, toast, store_for_gallery.clone(), memory_id, idx);
+                                    let view_pos = (*gallery_page.read()).min(total_images.saturating_sub(1));
+                                    let Some((orig_idx, _)) = thumbs.get(view_pos) else { return };
+                                let orig_idx = *orig_idx;
+                                    delete_gallery_image(gallery_images, gallery_page, viewer_page, viewer, toast, store_for_gallery.clone(), memory_id, orig_idx, view_pos);
                                 },
                                 {icons::icon("trash")}
                             }
@@ -872,7 +909,7 @@ fn SummarySheet(memory: Memory, on_close: EventHandler<()>) -> Element {
     }
 }
 
-/// 删除画廊里的第 `idx` 张图片（`gallery_images` 与缩略图同序）：
+/// 删除画廊里原始下标 `orig_idx` 的图片（`view_pos` 是它在可见缩略图里的位置）：
 /// 本地列表立即更新，同时写回仓库；最后一张删完就关掉查看器。
 fn delete_gallery_image(
     mut gallery_images: Signal<Vec<String>>,
@@ -882,14 +919,15 @@ fn delete_gallery_image(
     mut toast: Signal<String>,
     store: Store,
     memory_id: i64,
-    idx: usize,
+    orig_idx: usize,
+    view_pos: usize,
 ) {
     let removed = {
         let mut list = gallery_images.write();
-        if idx >= list.len() {
+        if orig_idx >= list.len() {
             return;
         }
-        list.remove(idx)
+        list.remove(orig_idx)
     };
     if let Some(mut current) = store.get(memory_id) {
         current.images.retain(|path| path != &removed);
@@ -900,9 +938,8 @@ fn delete_gallery_image(
     if total == 0 {
         viewer.set(None);
     }
-    let cur = (*gallery_page.read()).min(idx);
-    let cur = if idx < *gallery_page.read() { cur.saturating_sub(1) } else { cur };
-    gallery_page.set(cur.min(total.saturating_sub(1)));
+    let cur = view_pos.min(total.saturating_sub(1));
+    gallery_page.set(cur);
     let vp = *viewer_page.read();
     viewer_page.set(vp.min(total.saturating_sub(1)));
     toast.set("已删除这张图片".into());

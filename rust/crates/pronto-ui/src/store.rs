@@ -100,6 +100,11 @@ pub fn generation() -> u64 {
     GENERATION.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// 当前分钟（用于提醒/回收站的「现在」随墙钟刷新）。
+pub fn now_minute() -> i64 {
+    pronto_core::timefmt::now_ms() / 60_000
+}
+
 pub(crate) fn bump_generation() {
     GENERATION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
@@ -152,11 +157,22 @@ pub fn persist_bundle(bundle: &RemoteBundle) -> bool {
     };
     match serde_json::to_string_pretty(&file) {
         Ok(text) => {
-            if let Err(e) = std::fs::write(&path, text) {
+            // 先写临时文件再原子替换：写到一半被杀/磁盘满时旧快照仍然完整。
+            let tmp = path.with_extension("json.tmp");
+            if let Err(e) = std::fs::write(&tmp, &text) {
                 #[cfg(target_os = "android")]
                 log::warn!("persist_bundle failed: {e}");
                 #[cfg(not(target_os = "android"))]
                 let _ = e;
+                let _ = std::fs::remove_file(&tmp);
+                return false;
+            }
+            if let Err(e) = std::fs::rename(&tmp, &path) {
+                #[cfg(target_os = "android")]
+                log::warn!("persist_bundle rename failed: {e}");
+                #[cfg(not(target_os = "android"))]
+                let _ = e;
+                let _ = std::fs::remove_file(&tmp);
                 false
             } else {
                 true
@@ -420,12 +436,17 @@ pub fn commit_full(bundle: RemoteBundle, server_time: Option<i64>) -> bool {
     #[cfg(not(target_os = "android"))]
     let _ = _refreshed;
     bump_generation();
-    if let Some(raw) = server_time.filter(|t| *t > 0) {
-        let marker = pronto_core::sync::SyncMarker::new(raw, memories, groups);
-        if !marker.save(&sync_marker_path()) {
-            #[cfg(target_os = "android")]
-            log::warn!("sync marker save failed");
+    if persisted {
+        if let Some(raw) = server_time.filter(|t| *t > 0) {
+            let marker = pronto_core::sync::SyncMarker::new(raw, memories, groups);
+            if !marker.save(&sync_marker_path()) {
+                #[cfg(target_os = "android")]
+                log::warn!("sync marker save failed");
+            }
         }
+    } else {
+        #[cfg(target_os = "android")]
+        log::warn!("commit_full persisted=false, keep sync marker at previous value");
     }
     persisted
 }
@@ -475,6 +496,13 @@ pub fn apply_delta_json(text: &str) -> i32 {
     set_remote(bundle);
     publish_mcp_snapshot(&snapshot.memories);
     let refreshed = refresh_from_snapshot(snapshot);
+    // 落盘失败时不推进同步水位，并返回 -3 让消费端保留远端快照等待重试。
+    // 否则「内存已更新、磁盘仍旧、水位已前移」，冷启动后这批行永久丢失。
+    if !persisted {
+        #[cfg(target_os = "android")]
+        log::warn!("apply_delta persisted=false, keep sync marker at previous value");
+        return -3;
+    }
     if delta.server_time > 0 {
         let _ = pronto_core::sync::SyncMarker::new(delta.server_time, memories, groups)
             .save(&sync_marker_path());
@@ -1296,6 +1324,9 @@ impl Store {
                     .push("本地记忆 id 空间已耗尽，恢复停止".into());
                 break;
             }
+            // 先把图片写盘、等写命令通过后再挂到 memory 上；被拒绝时删掉刚写的文件，
+            // 避免孤儿文件堆积和 restored_images 计数虚高。
+            let mut restored_paths: Vec<String> = Vec::new();
             if !embedded_images.is_empty() {
                 let dir = pronto_core::paths::file("backup_images");
                 if let Err(err) = std::fs::create_dir_all(&dir) {
@@ -1304,25 +1335,18 @@ impl Store {
                         memory.title
                     ));
                 } else {
-                    let mut restored_paths = Vec::with_capacity(embedded_images.len());
+                    restored_paths.reserve(embedded_images.len());
                     for (img_idx, img) in embedded_images.into_iter().enumerate() {
                         let safe = sanitize_backup_image_name(&img.name, id, img_idx);
                         let out = dir.join(format!("{id}_{safe}"));
                         match std::fs::write(&out, &img.bytes) {
-                            Ok(()) => {
-                                restored_paths.push(out.to_string_lossy().into_owned());
-                                report.restored_images += 1;
-                            }
+                            Ok(()) => restored_paths.push(out.to_string_lossy().into_owned()),
                             Err(err) => report.errors.push(format!(
                                 "记忆「{}」写入内嵌图片 #{} 失败：{err}",
                                 memory.title,
                                 img_idx + 1
                             )),
                         }
-                    }
-                    if !restored_paths.is_empty() {
-                        memory.thumbnail_path = restored_paths.first().cloned();
-                        memory.images = restored_paths;
                     }
                 }
             }
@@ -1358,8 +1382,17 @@ impl Store {
                 }
             };
             if accepted {
+                if !restored_paths.is_empty() {
+                    report.restored_images += restored_paths.len();
+                    memory.thumbnail_path = restored_paths.first().cloned();
+                    memory.images = restored_paths;
+                }
                 s.memories.push(memory);
                 report.imported_memories += 1;
+            } else {
+                for path in &restored_paths {
+                    let _ = std::fs::remove_file(path);
+                }
             }
         }
 
@@ -1505,15 +1538,22 @@ impl Store {
         let now = now_ms();
         session.updated_at = now;
         if session.id <= 0 {
-            let id = s.next_chat_id.max(1);
-            s.next_chat_id = id + 1;
+            let mut id = s.next_chat_id.max(1);
+            while s.chats.iter().any(|c| c.id == id) {
+                id = id.saturating_add(1);
+            }
+            s.next_chat_id = id.saturating_add(1);
             session.id = id;
             s.chats.push(session.clone());
         } else if let Some(slot) = s.chats.iter_mut().find(|c| c.id == session.id) {
             *slot = session.clone();
         } else {
-            session.id = s.next_chat_id.max(1);
-            s.next_chat_id = session.id + 1;
+            let mut id = s.next_chat_id.max(1);
+            while s.chats.iter().any(|c| c.id == id) {
+                id = id.saturating_add(1);
+            }
+            s.next_chat_id = id.saturating_add(1);
+            session.id = id;
             s.chats.push(session.clone());
         }
         self.submit(
@@ -1631,7 +1671,20 @@ impl Store {
                 .map(|m| m.id)
                 .collect()
         };
-        expired.into_iter().filter(|id| self.purge(*id)).count()
+        expired
+            .into_iter()
+            .filter(|id| {
+                // 收集与执行之间可能已被用户从回收站恢复：purge 前复查删除时间。
+                let still_expired = {
+                    let session = self.0.lock().expect("store poisoned");
+                    session
+                        .memories
+                        .iter()
+                        .any(|m| m.id == *id && m.deleted_at.is_some_and(|at| at < cutoff))
+                };
+                still_expired && self.purge(*id)
+            })
+            .count()
     }
 
     /// 回收站：已软删，按删除时间倒序；未解锁隐私时不返回隐私条目（与 Kotlin 版一致）。
@@ -1709,6 +1762,8 @@ impl Store {
             SubmitOutcome::Queued { .. } => {
                 s.memories.push(memory.clone());
                 publish_mcp_snapshot(&s.memories);
+                // 通知桥/外部写入不经过 UI 事件：必须 bump 世代让当前页重新取数。
+                bump_generation();
                 crate::request_command_consume();
                 Ok(memory)
             }
@@ -1731,6 +1786,7 @@ impl Store {
         self.submit("insert", MemoryCommand::create(memory.clone()));
         s.memories.push(memory.clone());
         publish_mcp_snapshot(&s.memories);
+        bump_generation();
         memory
     }
 
@@ -1761,8 +1817,20 @@ impl Store {
         }
         let at = now_ms();
         slot.deleted_at = Some(at);
+        let had_reminder = slot.has_reminder();
         self.submit("soft_delete", MemoryCommand::soft_delete(id, at));
+        if had_reminder {
+            // 软删时同步撤销提醒：否则回收站条目的通知还会响一次，恢复后旧闹钟复活。
+            self.submit(
+                "set_reminder",
+                MemoryCommand::set_reminder(id, 0, 0, 0),
+            );
+        }
         publish_mcp_snapshot(&s.memories);
+        drop(s);
+        if had_reminder {
+            self.persist_reminders();
+        }
         true
     }
 
@@ -1856,19 +1924,24 @@ impl Store {
             title: String,
             content: String,
         }
-        let items: Vec<R> = self
-            .list()
-            .into_iter()
-            .filter(|m| m.has_reminder())
-            .map(|m| R {
-                id: m.id,
-                at: m.reminder_at,
-                lead_min: m.reminder_lead_min,
-                repeat: m.reminder_repeat,
-                title: m.title,
-                content: m.content,
-            })
-            .collect();
+        // 必须用全量记忆（不过滤隐私/通知空间）：ReminderSync 会把 reminders.json
+        // 里消失的 id 当作「已删除」取消闹钟。若这里按可见性过滤，锁定隐私进前台
+        // 时会把隐私记忆的提醒整个抹掉。
+        let items: Vec<R> = {
+            let s = self.lock();
+            s.memories
+                .iter()
+                .filter(|m| m.deleted_at.is_none() && m.has_reminder())
+                .map(|m| R {
+                    id: m.id,
+                    at: m.reminder_at,
+                    lead_min: m.reminder_lead_min,
+                    repeat: m.reminder_repeat,
+                    title: m.title.clone(),
+                    content: m.content.clone(),
+                })
+                .collect()
+        };
         let path = pronto_core::paths::file("reminders.json");
         if let Ok(json) = serde_json::to_string_pretty(&items) {
             let _ = std::fs::write(path, json);
@@ -1892,8 +1965,11 @@ impl Store {
 
     pub fn insert_group(&self, name: &str) -> Group {
         let mut s = self.lock();
-        let id = s.next_group_id;
-        s.next_group_id += 1;
+        let mut id = s.next_group_id.max(1);
+        while s.groups.iter().any(|g| g.id == id) {
+            id = id.saturating_add(1);
+        }
+        s.next_group_id = id.saturating_add(1);
         let g = Group {
             id,
             name: name.trim().to_string(),
@@ -1946,8 +2022,23 @@ fn chat_path() -> std::path::PathBuf {
 }
 
 fn load_chats() -> Option<Vec<ChatSession>> {
-    let text = std::fs::read_to_string(chat_path()).ok()?;
-    serde_json::from_str(&text).ok()
+    load_chats_result().ok().flatten()
+}
+
+/// `chat_history.json` 的读取结果：不存在 / 读取成功 / 文件损坏。
+///
+/// 损坏必须与「不存在」区分开：导入路径会据此先备份损坏文件，而不是
+/// 把它当成空历史直接覆盖，导致 Rust 侧新会话全部丢失。
+fn load_chats_result() -> Result<Option<Vec<ChatSession>>, String> {
+    let path = chat_path();
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.to_string()),
+    };
+    serde_json::from_str::<Vec<ChatSession>>(&text)
+        .map(Some)
+        .map_err(|e| e.to_string())
 }
 
 fn persist_chats(chats: &[ChatSession]) -> Result<(), String> {
@@ -1966,8 +2057,22 @@ pub fn import_chats_from_json(text: &str) -> usize {
     if chats.is_empty() {
         return 0;
     }
-    if load_chats().map(|existing| !existing.is_empty()).unwrap_or(false) {
-        return 0;
+    match load_chats_result() {
+        Ok(Some(existing)) if !existing.is_empty() => return 0,
+        Ok(_) => {}
+        Err(err) => {
+            // 本地聊天历史损坏：先备份原文件再导入，不静默覆盖。
+            let stamp = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let backup = chat_path().with_file_name(format!("chat_history.corrupt-{stamp}.json"));
+            let _ = std::fs::rename(chat_path(), &backup);
+            eprintln!(
+                "chat_history.json 损坏（{err}），已备份到 {}，将用 Room 历史重新导入",
+                backup.display()
+            );
+        }
     }
     let _ = persist_chats(&chats);
     if let Some(store) = GLOBAL.get() {
