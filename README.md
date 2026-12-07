@@ -2,6 +2,8 @@
 
 ## 项目说明
 
+> **仓库结构提示**：`app/` 是 Kotlin + Compose 版本（本 README 主要描述它）；`rust/crates/` + `app-rs/` 是当前主线的 **Rust + Dioxus + 系统 WebView** 版本（`pronto-core` / `pronto-ui` / `pronto-motion`，由 `app-rs` 壳加载 `libpronto_ui.so`）。构建与改动记录见 `docs/rust/PLAN.md`、`docs/rust/UI-PARITY.md`。
+
 使用 **Kotlin + Jetpack Compose** 编写的新一代记忆 / 日记应用，完美适配小米 15 等全面屏手机，支持小米超级岛。
 
 - 单模块架构，源码根目录 `com.mt.pronto.*`（`data / ui / aiframework / notification / worker / core`）
